@@ -61,6 +61,8 @@ class ReadOnlyInterceptor extends Interceptor {
     '/pgc/review/action/like',
     // 投票（动态/专栏/评论区投票卡）
     '/x/vote/do_vote',
+    // 番剧短评点踩
+    '/pgc/review/action/dislike',
     // 私信与醒目留言举报
     '/x/bplus/im/report/add',
     '/av/v1/SuperChat/report',
