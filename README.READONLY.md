@@ -45,9 +45,15 @@
 Fork 本仓库后，进入 **Actions → Build ReadOnly APK → Run workflow**，
 等几分钟，在运行结果页下载 `PiliPlus-ReadOnly-arm64` 工件就是 APK。
 
-本仓库自带 `.github/workflows/readonly-apk.yml`，流程是：
-打 Flutter 补丁 → `flutter pub get` → `flutter analyze`（error 即停）→
-可选写入签名 → `flutter build apk` → 上传工件。
+本仓库带了两条流水线，都在 Actions 页面手动触发：
+
+| 流水线 | 流程 | 什么时候用 |
+| --- | --- | --- |
+| **Build ReadOnly APK** | 打 Flutter 补丁 → 写版本号 → pub get → analyze → 可选签名 → build | 默认用这个 |
+| **Build ReadOnly APK (lite)** | pub get → 可选签名 → build（跳过补丁和 analyze） | 主流水线挂在 patch/analyze 时兜底 |
+
+版本号由上游的 `lib/scripts/build.ps1` 生成（`versionCode = git rev-list --count HEAD`），
+所以 `pili_release.json` 里的版本信息是真实的，不是 SNAPSHOT。
 
 ### 签名（想要能覆盖安装就必须配）
 
@@ -74,6 +80,16 @@ flutter build apk --release --target-platform android-arm64
 ```
 
 产物：`build/app/outputs/flutter-apk/app-release.apk`
+
+## 第一次跑流水线可能遇到的坑
+
+| 现象 | 处理 |
+| --- | --- |
+| `Patch Flutter SDK` 步骤失败 | 用 **lite** 流水线；android 端的补丁都是 Flutter 框架行为补丁，跳过一般不影响编译 |
+| `Analyze` 步骤失败 | 日志里看 `error •` 行，那才是真错误；`info`/`warning` 不致命 |
+| 找不到 android-37 / compileSdk 37 | 上游 `android/app/build.gradle.kts` 用 `compileSdk = 37`，如果 runner 镜像没有，把这一行和 `targetSdk` 临时改成 35 |
+| 每次构建都要卸载重装 | 没配签名的 4 个 secret，见上面「签名」一节 |
+| 安装时报「应用未安装」 | 手机上有官方版同包名且签名不同；本版本包名带 `.dev`，正常不会冲突 |
 
 ## 注意
 
