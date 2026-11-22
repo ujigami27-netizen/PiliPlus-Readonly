@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:PiliPlus/http/api.dart';
 import 'package:PiliPlus/http/constants.dart';
 import 'package:PiliPlus/http/loading_state.dart';
+import 'package:PiliPlus/http/readonly_interceptor.dart';
 import 'package:PiliPlus/http/retry_interceptor.dart';
 import 'package:PiliPlus/http/user.dart';
 import 'package:PiliPlus/utils/accounts.dart';
@@ -222,6 +223,9 @@ class Request {
       ..httpClientAdapter = _enableHttp2
           ? Http2Adapter(connectionManager, fallbackAdapter: h11)
           : h11;
+
+    // 只读版：一切写接口都在这里被拦下
+    dio.interceptors.add(const ReadOnlyInterceptor());
 
     // 先于其他Interceptor
     if (Pref.retryCount != 0) {

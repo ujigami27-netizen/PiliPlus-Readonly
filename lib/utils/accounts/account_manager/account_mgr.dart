@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:PiliPlus/http/api.dart';
 import 'package:PiliPlus/http/constants.dart';
+import 'package:PiliPlus/http/readonly_interceptor.dart';
 import 'package:PiliPlus/models/common/account_type.dart';
 import 'package:PiliPlus/utils/accounts.dart';
 import 'package:PiliPlus/utils/accounts/account.dart';
@@ -173,6 +174,10 @@ class AccountManager extends Interceptor {
       'site/getCoin',
     ];
     String url = err.requestOptions.uri.toString();
+    if (err.requestOptions.extra[ReadOnlyInterceptor.extraKey] == true) {
+      SmartDialog.showToast(ReadOnlyInterceptor.message);
+      return;
+    }
     if (kDebugMode) debugPrint('🌹🌹ApiInterceptor: $url\n$err');
     if (skipShow.any(url.contains) ||
         (url.contains('skipSegments') && err.requestOptions.method == 'GET')) {
@@ -246,6 +251,9 @@ class AccountManager extends Interceptor {
   }
 
   static Future<String> dioError(DioException error) async {
+    if (error.requestOptions.extra[ReadOnlyInterceptor.extraKey] == true) {
+      return ReadOnlyInterceptor.message;
+    }
     switch (error.type) {
       case .badCertificate:
         return '证书有误！';

@@ -813,20 +813,6 @@ class ReplyItemGrpc extends StatelessWidget {
     return _replyActionBarLayout(
       noPad: noPad,
       leftButtons: [
-        if (onReply != null)
-          _replyTextButton(
-            label: '回复',
-            textStyle: textStyle,
-            icon: Icon(
-              Icons.reply,
-              size: 18,
-              color: colorScheme.outline.withValues(alpha: 0.8),
-            ),
-            onPressed: () {
-              feedBack();
-              onReply!(replyItem);
-            },
-          ),
         if (replyControl.translationSwitch ==
             .TRANSLATION_SWITCH_SHOW_TRANSLATION)
           _buildTranslateBtn(
@@ -844,7 +830,7 @@ class ReplyItemGrpc extends StatelessWidget {
           ),
         ?dialogBtn,
       ],
-      rightButton: ZanButtonGrpc(replyItem: replyItem),
+      rightButton: null,
     );
   }
 

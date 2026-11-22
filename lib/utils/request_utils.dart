@@ -136,6 +136,9 @@ abstract final class RequestUtils {
     required ValueChanged<int>? afterMod,
     RelationData? followStatus,
   }) async {
+    // 只读版：关注 / 取关 / 拉黑 一律不可用
+    SmartDialog.showToast('只读版已移除关注功能');
+    return;
     if (mid == null) {
       return;
     }

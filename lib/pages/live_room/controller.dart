@@ -305,6 +305,9 @@ class LiveRoomController extends GetxController
   }
 
   void onSendDanmaku([bool fromEmote = false]) {
+    // 只读版：直播间发言已移除
+    SmartDialog.showToast('只读版已移除直播间发言');
+    return;
     if (kReleaseMode && !isMainLogin) {
       toastNotLogin();
       return;

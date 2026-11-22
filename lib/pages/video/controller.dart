@@ -643,43 +643,9 @@ class VideoDetailController extends GetxController
   ({int mode, int fontSize, Color color})? dmConfig;
   String? savedDanmaku;
 
-  /// 发送弹幕
+  /// 只读版：发送弹幕已移除
   Future<void> showShootDanmakuSheet() async {
-    if (plPlayerController.dmState.contains(cid.value)) {
-      SmartDialog.showToast('UP主已关闭弹幕');
-      return;
-    }
-    final isPlaying =
-        _autoPlay.value && plPlayerController.playerStatus.isPlaying;
-    if (isPlaying) {
-      await plPlayerController.pause();
-    }
-    await Get.key.currentState!.push(
-      PublishRoute(
-        pageBuilder: (buildContext, animation, secondaryAnimation) {
-          final child = SendDanmakuPanel(
-            cid: cid.value,
-            bvid: bvid,
-            progress: plPlayerController.positionInMilliseconds,
-            initialValue: savedDanmaku,
-            onSave: (danmaku) => savedDanmaku = danmaku,
-            onSuccess: (danmakuModel) {
-              savedDanmaku = null;
-              plPlayerController.danmakuController?.addDanmaku(danmakuModel);
-            },
-            dmConfig: dmConfig,
-            onSaveDmConfig: (dmConfig) => this.dmConfig = dmConfig,
-          );
-          if (plPlayerController.darkVideoPage) {
-            return Theme(data: ThemeUtils.darkTheme, child: child);
-          }
-          return child;
-        },
-      ),
-    );
-    if (isPlaying) {
-      plPlayerController.play();
-    }
+    SmartDialog.showToast('只读版已移除发弹幕功能');
   }
 
   VideoItem findVideoByQa(int qa, {bool setCodecs = false}) {

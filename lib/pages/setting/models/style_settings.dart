@@ -380,7 +380,9 @@ List<SettingsModel> get styleSettings => [
     leading: const Icon(Icons.home_outlined),
     title: '默认启动页',
     value: () => Pref.defaultHomePage,
-    items: NavigationBarType.values,
+    items: NavigationBarType.values
+        .where((e) => e != NavigationBarType.dynamics)
+        .toList(),
     onSelected: (value, setState) {
       GStorage.setting
           .put(SettingBoxKey.defaultHomePage, value.index)
@@ -411,7 +413,9 @@ List<SettingsModel> get styleSettings => [
       '/barSetting',
       arguments: {
         'key': SettingBoxKey.navBarSort,
-        'defaultBars': NavigationBarType.values,
+        'defaultBars': NavigationBarType.values
+            .where((e) => e != NavigationBarType.dynamics)
+            .toList(),
         'title': 'Navbar',
       },
     ),

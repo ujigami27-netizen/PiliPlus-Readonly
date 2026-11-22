@@ -966,19 +966,6 @@ class _LiveRoomPageState extends State<LiveRoomPage>
                     );
                   },
                 ),
-                SizedBox(
-                  width: 34,
-                  height: 34,
-                  child: IconButton(
-                    style: IconButton.styleFrom(padding: EdgeInsets.zero),
-                    onPressed: () => liveController.onSendDanmaku(true),
-                    icon: const Icon(
-                      size: 22,
-                      color: baseWhite,
-                      Icons.emoji_emotions_outlined,
-                    ),
-                  ),
-                ),
               ],
             ),
           ),

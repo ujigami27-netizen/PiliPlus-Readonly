@@ -235,7 +235,10 @@ class MainController extends GetxController
           .map(NavigationBarType.values.elementAt)
           .toList();
     }
-    this.navigationBars = navigationBars;
+    // 只读版：不提供「动态」标签页
+    this.navigationBars = navigationBars
+        .where((e) => e != NavigationBarType.dynamics)
+        .toList();
     final defPage = Pref.defaultHomePage;
     selectedIndex.value = math.max(0, navigationBars.indexOf(defPage));
   }

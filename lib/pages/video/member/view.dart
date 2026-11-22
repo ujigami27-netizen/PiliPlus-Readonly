@@ -341,50 +341,6 @@ class _HorizontalMemberPageState extends State<HorizontalMemberPage> {
         spacing: 8,
         children: [
           Expanded(
-            child: FilledButton.tonal(
-              style: FilledButton.styleFrom(
-                backgroundColor: memberInfoModel.isFollowed == true
-                    ? colorScheme.onInverseSurface
-                    : null,
-                foregroundColor: memberInfoModel.isFollowed == true
-                    ? colorScheme.outline
-                    : null,
-                padding: EdgeInsets.zero,
-                tapTargetSize: .shrinkWrap,
-                visualDensity: const VisualDensity(vertical: -2),
-              ),
-              onPressed: () {
-                if (widget.mid == account.mid) {
-                  Get.toNamed('/editProfile');
-                } else {
-                  if (!account.isLogin) {
-                    SmartDialog.showToast('账号未登录');
-                    return;
-                  }
-                  RequestUtils.actionRelationMod(
-                    context: context,
-                    mid: widget.mid,
-                    isFollow: memberInfoModel.isFollowed ?? false,
-                    afterMod: (attribute) {
-                      _controller
-                        ..userState.value.data.isFollowed = attribute != 0
-                        ..userState.refresh();
-                    },
-                  );
-                }
-              },
-              child: Text(
-                widget.mid == account.mid
-                    ? '编辑资料'
-                    : memberInfoModel.isFollowed == true
-                    ? '已关注'
-                    : '关注',
-                maxLines: 1,
-                style: const TextStyle(fontSize: 14),
-              ),
-            ),
-          ),
-          Expanded(
             child: OutlinedButton(
               style: OutlinedButton.styleFrom(
                 padding: EdgeInsets.zero,

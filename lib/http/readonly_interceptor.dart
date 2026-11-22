@@ -1,0 +1,61 @@
+import 'package:dio/dio.dart';
+
+/// 只读版：拦截一切「向外输出」的请求。
+///
+/// 这是最后一道闸门：即使界面上漏了某个入口，
+/// 对应的写接口也会在这里被拒绝，请求根本发不出去。
+class ReadOnlyInterceptor extends Interceptor {
+  const ReadOnlyInterceptor();
+
+  static const String extraKey = 'readonlyBlocked';
+
+  static const String message = '只读版已移除该功能';
+
+  /// 请求路径包含其中任意一项即拦截（只拦写，不拦读）
+  static const List<String> blockedPaths = <String>[
+    // 评论
+    '/x/v2/reply/add',
+    '/x/v2/reply/action',
+    '/x/v2/reply/hate',
+    '/x/v2/reply/del',
+    // 弹幕
+    '/x/v2/dm/post',
+    // 点赞 / 点踩 / 三连
+    '/x/v2/view/like',
+    '/x/v2/view/dislike',
+    '/x/web-interface/archive/like',
+    '/pgc/season/episode/like/triple',
+    '/pgc/season/episode/community',
+    // 动态：点赞、发布、转发
+    '/x/dynamic/feed/dyn/thumb',
+    '/x/dynamic/feed/create',
+    // 关注 / 取关 / 拉黑
+    '/x/relation/modify',
+    // 私信
+    '/web_im/v1/web_im/send_msg',
+    // 直播间发言
+    '/msg/send',
+    // 举报
+    '/ajax/report/add',
+  ];
+
+  @override
+  void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
+    final path = options.path;
+    for (final p in blockedPaths) {
+      if (path.contains(p)) {
+        options.extra[extraKey] = true;
+        handler.reject(
+          DioException(
+            requestOptions: options,
+            type: DioExceptionType.badResponse,
+            message: message,
+            error: message,
+          ),
+        );
+        return;
+      }
+    }
+    handler.next(options);
+  }
+}
