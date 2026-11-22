@@ -66,7 +66,9 @@ android {
         }
         release {
             if (project.hasProperty("dev")) {
-                applicationIdSuffix = ".dev"
+                // 允许用 -PidSuffix=.ro 之类的值切换包名后缀，便于与旧版本共存
+                applicationIdSuffix =
+                    (project.findProperty("idSuffix") as String?) ?: ".dev"
                 resValue(
                     type = "string",
                     name = "app_name",

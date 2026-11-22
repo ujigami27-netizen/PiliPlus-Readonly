@@ -68,6 +68,7 @@ jobs:
           flutter build apk --release \
             --target-platform android-arm64 \
             --android-project-arg dev=1 \
+            --android-project-arg idSuffix=.ro \
             --dart-define-from-file=pili_release.json \
             --no-pub
 
