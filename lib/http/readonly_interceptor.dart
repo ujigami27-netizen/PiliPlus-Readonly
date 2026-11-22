@@ -52,8 +52,16 @@ class ReadOnlyInterceptor extends Interceptor {
     // 评论举报 / 置顶
     '/x/v2/reply/report',
     '/x/v2/reply/top',
-    // gRPC 私信（走同一个 dio，路径里带 ImInterface/SendMsg）
+    // gRPC 私信 / 音频点赞三连（走同一个 dio）
     'ImInterface/SendMsg',
+    'Listener/ThumbUp',
+    'Listener/TripleLike',
+    // 番剧短评发布 / 点赞
+    '/pgc/review/short/post',
+    '/pgc/review/action/like',
+    // 私信与醒目留言举报
+    '/x/bplus/im/report/add',
+    '/av/v1/SuperChat/report',
   ];
 
   @override

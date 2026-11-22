@@ -459,11 +459,6 @@ class UserInfoCard extends StatelessWidget {
             .skip(1)
             .toList(),
       ),
-      Row(
-        spacing: 10,
-        mainAxisSize: .min,
-        children: const [],
-      ),
     ],
   );
 
