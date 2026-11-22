@@ -235,13 +235,9 @@ class MainController extends GetxController
           .map(NavigationBarType.values.elementAt)
           .toList();
     }
-    // 只读版：不提供「动态」标签页
-    final filteredBars = navigationBars
-        .where((e) => e != NavigationBarType.dynamics)
-        .toList();
-    this.navigationBars = filteredBars.isEmpty
+    this.navigationBars = navigationBars.isEmpty
         ? <NavigationBarType>[NavigationBarType.home]
-        : filteredBars;
+        : navigationBars;
     final defPage = Pref.defaultHomePage;
     final defIndex = this.navigationBars.indexOf(defPage);
     selectedIndex.value = defIndex < 0 ? 0 : defIndex;

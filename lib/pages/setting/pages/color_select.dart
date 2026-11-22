@@ -364,7 +364,6 @@ class _Preview extends StatelessWidget {
         const SizedBox(height: 5),
         NavigationBar(
           destinations: NavigationBarType.values
-              .where((e) => e != NavigationBarType.dynamics)
               .map(
                 (item) => NavigationDestination(
                   icon: item.icon,

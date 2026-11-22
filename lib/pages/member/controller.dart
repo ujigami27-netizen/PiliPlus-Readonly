@@ -166,6 +166,7 @@ class MemberController extends CommonDataController<SpaceData, SpaceData?>
   @override
   bool handleError(String? errMsg) {
     tab2 = const [
+      SpaceTab2(title: '动态', param: 'dynamic'),
       SpaceTab2(
         title: '投稿',
         param: 'contribute',

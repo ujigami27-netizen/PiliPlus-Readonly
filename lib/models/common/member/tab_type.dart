@@ -14,10 +14,6 @@ enum MemberTabType {
   static bool showMemberShop = Pref.showMemberShop;
 
   static bool contains(String type) {
-    // 只读版：用户页不提供「动态」标签
-    if (type == dynamic.name) {
-      return false;
-    }
     if (type == shop.name && !showMemberShop) {
       return false;
     }
