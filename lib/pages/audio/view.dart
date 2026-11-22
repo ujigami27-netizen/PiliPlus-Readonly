@@ -722,17 +722,6 @@ class _AudioPageState extends State<AudioPage> {
               audioItem.stat.reply,
             ),
           ),
-          ActionItem(
-            icon: const Icon(
-              FontAwesomeIcons.shareFromSquare,
-            ),
-            onTap: () => _controller.actionShareVideo(context),
-            selectStatus: false,
-            semanticsLabel: '分享',
-            text: NumUtils.numFormat(
-              audioItem.stat.share,
-            ),
-          ),
           if (audioItem.associatedItem.hasOid() &&
               audioItem.associatedItem.subId.isNotEmpty)
             ActionItem(

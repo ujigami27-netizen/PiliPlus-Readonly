@@ -375,19 +375,6 @@ class _MemberPageState extends State<MemberPage> {
               ),
             ),
         ],
-        PopupMenuItem(
-          onTap: _userController.shareUser,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.share_outlined, size: 19),
-              const SizedBox(width: 10),
-              Text(
-                _userController.account.mid != _mid ? '分享UP主' : '分享我的主页',
-              ),
-            ],
-          ),
-        ),
         if (PlatformUtils.isMobile)
           PopupMenuItem(
             onTap: _createShortcut,
