@@ -66,24 +66,7 @@ class _WhisperLinkSettingPageState extends State<WhisperLinkSettingPage> {
               _controller.sessionSs.value,
             ),
           ),
-          Obx(
-            () {
-              if (_controller.sessionSs.value case Success(:final response)) {
-                return _buildBlockItem(response.followStatus == 128);
-              }
-              return const SizedBox.shrink();
-            },
-          ),
-          divider2,
-          ListTile(
-            dense: true,
-            onTap: _controller.report,
-            title: const Text('举报', style: TextStyle(fontSize: 14)),
-            trailing: Icon(
-              Icons.keyboard_arrow_right,
-              color: theme.colorScheme.outline,
-            ),
-          ),
+          // 只读版：服务端拉黑与举报属于对外输出，入口已移除
           divider,
         ],
       ),
