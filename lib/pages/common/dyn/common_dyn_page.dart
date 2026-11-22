@@ -376,20 +376,7 @@ mixin CommonDynPageMixin<T extends StatefulWidget>
     child: replyButton,
   );
 
-  Widget get replyButton => FloatingActionButton(
-    heroTag: null,
-    onPressed: () {
-      try {
-        feedBack();
-        controller.onReply(
-          null,
-          oid: controller.oid,
-          replyType: controller.replyType,
-          mentionItem: controller.mentionItem,
-        );
-      } catch (_) {}
-    },
-    tooltip: '评论',
-    child: const Icon(Icons.reply),
-  );
+  // 只读版：不提供发表评论入口
+  Widget get replyButton => const SizedBox.shrink();
+
 }

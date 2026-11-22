@@ -318,61 +318,6 @@ class AuthorPanel extends StatelessWidget {
               ),
               ListTile(
                 title: Text(
-                  '分享动态',
-                  style: theme.textTheme.titleSmall,
-                ),
-                leading: const Icon(Icons.share_outlined, size: 19),
-                onTap: () {
-                  Get.back();
-                  ShareUtils.shareText(
-                    '${HttpString.opusBaseUrl}/${item.idStr}',
-                  );
-                },
-                minLeadingWidth: 0,
-              ),
-              if (BiliUtils.isDynOrArticle(commentType) &&
-                  item.modules.moduleDynamic?.major?.blocked == null)
-                ListTile(
-                  title: Text('分享至消息', style: theme.textTheme.titleSmall),
-                  leading: const Icon(Icons.forward_to_inbox, size: 19),
-                  onTap: () {
-                    Get.back();
-                    try {
-                      final isDyn = commentType == 17;
-                      final id = isDyn ? item.idStr : item.basic!.ridStr!;
-                      final source = switch (commentType) {
-                        11 => 2,
-                        12 => 6,
-                        17 => 11,
-                        _ => throw UnsupportedError(commentType.toString()),
-                      };
-                      final moduleDynamic = item.modules.moduleDynamic!;
-                      final title =
-                          moduleDynamic.desc?.text ??
-                          moduleDynamic.major!.opus!.summary!.text!;
-                      final thumb = isDyn
-                          ? moduleAuthor.face
-                          : moduleDynamic.major?.opus?.pics?.firstOrNull?.url;
-                      PageUtils.pmShare(
-                        context,
-                        content: {
-                          "id": id,
-                          "title": title,
-                          "headline": "",
-                          "source": source,
-                          if (thumb?.isNotEmpty == true) "thumb": thumb,
-                          "author": moduleAuthor.name,
-                          "author_id": moduleAuthor.mid.toString(),
-                        },
-                      );
-                    } catch (e) {
-                      SmartDialog.showToast(e.toString());
-                    }
-                  },
-                  minLeadingWidth: 0,
-                ),
-              ListTile(
-                title: Text(
                   '临时屏蔽：${moduleAuthor.name}',
                   style: theme.textTheme.titleSmall,
                 ),
@@ -606,44 +551,6 @@ class AuthorPanel extends StatelessWidget {
                     Get.back();
                     Pref.setBlackMid(moduleAuthor.mid!);
                     SmartDialog.showToast('屏蔽成功');
-                  },
-                  minLeadingWidth: 0,
-                )
-              else
-                ListTile(
-                  title: Text(
-                    '举报',
-                    style: theme.textTheme.titleSmall!.copyWith(
-                      color: theme.colorScheme.error,
-                    ),
-                  ),
-                  leading: Icon(
-                    Icons.error_outline_outlined,
-                    size: 19,
-                    color: theme.colorScheme.error,
-                  ),
-                  onTap: () {
-                    Get.back();
-                    autoWrapReportDialog(
-                      context,
-                      mid: () => moduleAuthor.mid!,
-                      ReportOptions.dynamicReport,
-                      (reasonType, reasonDesc, banUid) {
-                        if (banUid) {
-                          VideoHttp.relationMod(
-                            mid: moduleAuthor.mid!,
-                            act: 5,
-                            reSrc: 11,
-                          );
-                        }
-                        return UserHttp.dynamicReport(
-                          mid: moduleAuthor.mid!,
-                          dynId: item.idStr,
-                          reasonType: reasonType,
-                          reasonDesc: reasonDesc,
-                        );
-                      },
-                    );
                   },
                   minLeadingWidth: 0,
                 ),

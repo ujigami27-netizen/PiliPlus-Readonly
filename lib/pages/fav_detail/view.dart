@@ -245,22 +245,6 @@ class _FavDetailPageState extends State<FavDetailPage>
                   onTap: () => controller.onFav(folderInfo.favState == 1),
                   child: Text('${folderInfo.favState == 1 ? '取消' : ''}收藏'),
                 ),
-              if (BiliUtils.isPublicFav(folderInfo.attr))
-                PopupMenuItem(
-                  onTap: () => showModalBottomSheet(
-                    context: context,
-                    isScrollControlled: true,
-                    useSafeArea: true,
-                    builder: (context) => RepostPanel(
-                      rid: controller.mediaId,
-                      dynType: 4300,
-                      pic: folderInfo.cover,
-                      title: folderInfo.title,
-                      uname: folderInfo.upper?.name,
-                    ),
-                  ),
-                  child: const Text('分享至动态'),
-                ),
               if (isOwner) ...<PopupMenuEntry>[
                 PopupMenuItem(
                   onTap: controller.cleanFav,

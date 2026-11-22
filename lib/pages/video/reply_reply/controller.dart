@@ -226,6 +226,9 @@ class VideoReplyReplyController extends ReplyController
     covariant int index = -1,
     MentionItem? mentionItem,
   }) async {
+    // 只读版：不提供发表回复
+    SmartDialog.showToast('只读版已移除发表回复');
+    return;
     assert(index != -1 || replyItem.root == replyItem.id);
 
     if (await _sendReply(replyItem) case final replyInfo?) {

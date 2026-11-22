@@ -245,6 +245,9 @@ abstract class ReplyController<R> extends CommonListController<R, ReplyInfo> {
     int? replyType,
     MentionItem? mentionItem,
   }) {
+    // 只读版：不提供发表评论/回复
+    SmartDialog.showToast('只读版已移除发表评论');
+    return;
     if (loadingState.value case Error(:final errMsg, :final code)) {
       if (errMsg != null && (code == 12061 || code == 12002)) {
         SmartDialog.showToast(errMsg);

@@ -222,36 +222,6 @@ class PgcIntroController extends CommonIntroController {
                 );
               },
             ),
-          if (isLogin)
-            DialogOption(
-              child: const Text(
-                '分享至消息',
-                style: TextStyle(fontSize: 14),
-              ),
-              onPressed: () {
-                Get.back();
-                try {
-                  final item = findEpisode(cid.value);
-                  final title =
-                      item.shareCopy ??
-                      '${pgcItem.title} ${item.showTitle ?? item.longTitle}';
-                  PageUtils.pmShare(
-                    context,
-                    content: {
-                      "id": epId.toString(),
-                      "title": title,
-                      "url": item.shareUrl,
-                      "headline": title,
-                      "source": 16,
-                      "thumb": item.cover,
-                      "source_desc": BiliUtils.pgcType2Label(pgcItem.type),
-                    },
-                  );
-                } catch (e) {
-                  SmartDialog.showToast(e.toString());
-                }
-              },
-            ),
         ],
       ),
     );

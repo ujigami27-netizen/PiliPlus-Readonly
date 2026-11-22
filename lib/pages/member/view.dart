@@ -513,29 +513,6 @@ class _MemberPageState extends State<MemberPage> {
                   ],
                 ),
               ),
-            const PopupMenuDivider(),
-            PopupMenuItem(
-              onTap: () => showMemberReportDialog(
-                context,
-                name: _userController.username,
-                mid: _mid,
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.error_outline,
-                    size: 19,
-                    color: theme.error,
-                  ),
-                  const SizedBox(width: 10),
-                  Text(
-                    '举报',
-                    style: TextStyle(color: theme.error),
-                  ),
-                ],
-              ),
-            ),
           ],
       ],
     ),

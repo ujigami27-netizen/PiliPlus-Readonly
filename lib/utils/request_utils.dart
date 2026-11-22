@@ -73,6 +73,9 @@ abstract final class RequestUtils {
     required Map content,
     String? message,
   }) async {
+    // 只读版：分享至消息已移除
+    SmartDialog.showToast('只读版已移除分享功能');
+    return false;
     final ownerMid = Accounts.main.mid;
     final contentRes = await ImGrpc.sendMsg(
       senderUid: ownerMid,

@@ -67,6 +67,9 @@ abstract final class PageUtils {
     BuildContext context, {
     required Map content,
   }) async {
+    // 只读版：分享至消息已移除
+    SmartDialog.showToast('只读版已移除分享功能');
+    return;
     // if (kDebugMode) debugPrint(content.toString());
 
     List<UserModel> userList = <UserModel>[];

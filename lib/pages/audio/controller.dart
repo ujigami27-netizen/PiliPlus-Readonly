@@ -680,34 +680,6 @@ class AudioController extends GetxController
                 }
               },
             ),
-          if (isUgc && isLogin)
-            DialogOption(
-              child: const Text('分享至消息', style: TextStyle(fontSize: 14)),
-              onPressed: () {
-                Get.back();
-                if (audioItem.value case DetailItem(
-                  :final arc,
-                  :final owner,
-                )) {
-                  try {
-                    PageUtils.pmShare(
-                      context,
-                      content: {
-                        "id": oid.toString(),
-                        "title": arc.title,
-                        "headline": arc.title,
-                        "source": 5,
-                        "thumb": arc.cover,
-                        "author": owner.name,
-                        "author_id": owner.mid.toString(),
-                      },
-                    );
-                  } catch (e) {
-                    SmartDialog.showToast(e.toString());
-                  }
-                }
-              },
-            ),
         ],
       ),
     );
