@@ -45,8 +45,25 @@
 Fork 本仓库后，进入 **Actions → Build ReadOnly APK → Run workflow**，
 等几分钟，在运行结果页下载 `PiliPlus-ReadOnly-arm64` 工件就是 APK。
 
-本仓库自带 `.github/workflows/readonly-apk.yml`，不需要任何 secrets，
-使用 debug 签名（自用足够；和官方版签名不同，不能覆盖安装官方版）。
+本仓库自带 `.github/workflows/readonly-apk.yml`，流程是：
+打 Flutter 补丁 → `flutter pub get` → `flutter analyze`（error 即停）→
+可选写入签名 → `flutter build apk` → 上传工件。
+
+### 签名（想要能覆盖安装就必须配）
+
+不配 secrets 时会回退到 **debug 签名**。GitHub Actions 每次都是全新虚拟机，
+debug keystore 每次重新生成，**每个 APK 签名都不同，无法覆盖安装**，只能卸载重装。
+
+要固定签名，在仓库 **Settings → Secrets and variables → Actions** 里加 4 个 secret：
+
+| Secret | 值 |
+| --- | --- |
+| `SIGN_KEYSTORE_BASE64` | `readonly.jks` 的 base64（一行，不要换行） |
+| `KEYSTORE_PASSWORD` | 生成 keystore 时的 store 密码 |
+| `KEY_ALIAS` | 别名 |
+| `KEY_PASSWORD` | 生成 keystore 时的 key 密码 |
+
+仓库里不要提交 `.jks` 本身。
 
 ### 本地打包
 

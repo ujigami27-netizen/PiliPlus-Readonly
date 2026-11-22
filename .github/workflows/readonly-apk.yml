@@ -27,12 +27,31 @@ jobs:
           flutter-version-file: pubspec.yaml
           cache: true
 
-      - name: Patch Flutter SDK (PiliPlus 自身需要的补丁)
-        continue-on-error: true
+      # PiliPlus 依赖打过补丁的 Flutter SDK，这一步失败必须停下来，
+      # 否则报错会出现在离根因很远的地方。
+      - name: Patch Flutter SDK
         run: pwsh lib/scripts/patch.ps1 android
 
       - name: Pub get
         run: flutter pub get
+
+      # 用 CI 当编译器：error 级问题直接让流水线失败
+      - name: Analyze
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      # 可选：配置了签名 secret 就用固定签名，否则回退 debug 签名
+      - name: Write signing key
+        run: |
+          if [ -n "${{ secrets.SIGN_KEYSTORE_BASE64 }}" ]; then
+            echo "${{ secrets.SIGN_KEYSTORE_BASE64 }}" | base64 -d > android/app/key.jks
+            printf 'storeFile=key.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
+              "${{ secrets.KEYSTORE_PASSWORD }}" \
+              "${{ secrets.KEY_ALIAS }}" \
+              "${{ secrets.KEY_PASSWORD }}" > android/key.properties
+            echo "使用固定签名密钥"
+          else
+            echo "::warning::未配置 SIGN_KEYSTORE_BASE64，本次使用 debug 签名；每次构建签名都不同，无法覆盖安装"
+          fi
 
       - name: Build release APK (arm64)
         run: |

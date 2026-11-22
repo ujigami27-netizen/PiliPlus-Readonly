@@ -46,6 +46,14 @@ class ReadOnlyInterceptor extends Interceptor {
     '/like/likeReportV3',
     // 音乐点赞
     '/bgm/wish/update',
+    // 弹幕点赞 / 撤回
+    '/x/v2/dm/thumbup/add',
+    '/x/dm/recall',
+    // 评论举报 / 置顶
+    '/x/v2/reply/report',
+    '/x/v2/reply/top',
+    // gRPC 私信（走同一个 dio，路径里带 ImInterface/SendMsg）
+    'ImInterface/SendMsg',
   ];
 
   @override
@@ -60,6 +68,11 @@ class ReadOnlyInterceptor extends Interceptor {
             type: DioExceptionType.badResponse,
             message: message,
             error: message,
+            response: Response(
+              requestOptions: options,
+              statusCode: 403,
+              data: {'code': -403, 'message': message},
+            ),
           ),
         );
         return;
