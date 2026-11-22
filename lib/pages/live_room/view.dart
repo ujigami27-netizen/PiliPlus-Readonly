@@ -848,7 +848,8 @@ class _LiveRoomPageState extends State<LiveRoomPage>
         color: Color(0x1AFFFFFF),
       ),
       child: GestureDetector(
-        onTap: liveController.onSendDanmaku,
+        // 只读版：不再触发发言面板
+        onTap: null,
         behavior: .opaque,
         child: Padding(
           padding: const .only(top: 5, bottom: 10),
@@ -883,9 +884,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
                   },
                 ),
                 ?medalBtn,
-                const Expanded(
-                  child: Text('发送弹幕', style: TextStyle(color: baseWhite)),
-                ),
+                const Spacer(),
                 Builder(
                   builder: (context) {
                     final isLogin = kDebugMode || liveController.isMainLogin;
