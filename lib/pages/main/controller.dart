@@ -236,11 +236,15 @@ class MainController extends GetxController
           .toList();
     }
     // 只读版：不提供「动态」标签页
-    this.navigationBars = navigationBars
+    final filteredBars = navigationBars
         .where((e) => e != NavigationBarType.dynamics)
         .toList();
+    this.navigationBars = filteredBars.isEmpty
+        ? <NavigationBarType>[NavigationBarType.home]
+        : filteredBars;
     final defPage = Pref.defaultHomePage;
-    selectedIndex.value = math.max(0, navigationBars.indexOf(defPage));
+    final defIndex = this.navigationBars.indexOf(defPage);
+    selectedIndex.value = defIndex < 0 ? 0 : defIndex;
   }
 
   void checkDefaultSearch([bool shouldCheck = false]) {
