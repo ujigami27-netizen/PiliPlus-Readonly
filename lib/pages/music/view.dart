@@ -296,48 +296,6 @@ class _MusicDetailPageState extends CommonDynPageState<MusicDetailPage> {
                 //     },
                 //   ),
                 // ),
-                Expanded(
-                  child: textIconButton(
-                    icon: CustomIcons.share_node,
-                    text: '分享',
-                    onPressed: () => ShareUtils.shareText(controller.shareUrl),
-                  ),
-                ),
-                Expanded(
-                  child: Builder(
-                    builder: (context) => textIconButton(
-                      icon: FontAwesomeIcons.thumbsUp,
-                      activatedIcon: FontAwesomeIcons.solidThumbsUp,
-                      text: '点赞',
-                      count: item.wishCount,
-                      status: item.wishListen ?? false,
-                      onPressed: () async {
-                        if (!Accounts.main.isLogin) {
-                          SmartDialog.showToast('请先登录');
-                          return;
-                        }
-                        final hasLike = item.wishListen ?? false;
-                        final res = await MusicHttp.wishUpdate(
-                          controller.musicId,
-                          hasLike,
-                        );
-                        if (res.isSuccess) {
-                          if (hasLike) {
-                            item.wishCount--;
-                          } else {
-                            item.wishCount++;
-                          }
-                          item.wishListen = !hasLike;
-                          if (context.mounted) {
-                            (context as Element).markNeedsBuild();
-                          }
-                        } else {
-                          res.toast();
-                        }
-                      },
-                    ),
-                  ),
-                ),
               ],
             ),
           ),

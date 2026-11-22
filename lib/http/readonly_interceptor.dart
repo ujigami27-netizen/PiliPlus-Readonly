@@ -37,6 +37,8 @@ class ReadOnlyInterceptor extends Interceptor {
     '/msg/send',
     // 举报
     '/ajax/report/add',
+    // 音乐点赞
+    '/bgm/wish/update',
   ];
 
   @override

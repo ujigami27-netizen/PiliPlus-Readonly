@@ -372,17 +372,6 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
         icon: const Icon(Icons.more_vert, size: 19),
         itemBuilder: (BuildContext context) => <PopupMenuEntry>[
           PopupMenuItem(
-            onTap: () => ShareUtils.shareText(controller.url),
-            child: const Row(
-              spacing: 10,
-              mainAxisSize: .min,
-              children: [
-                Icon(Icons.share_outlined, size: 19),
-                Text('分享'),
-              ],
-            ),
-          ),
-          PopupMenuItem(
             onTap: () => Utils.copyText(controller.url),
             child: const Row(
               spacing: 10,

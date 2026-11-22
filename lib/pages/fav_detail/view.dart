@@ -195,19 +195,6 @@ class _FavDetailPageState extends State<FavDetailPage>
         },
         icon: const Icon(Icons.search_outlined),
       ),
-      Obx(() {
-        final attr = controller.folderInfo.value.attr;
-        return attr == -1 || !BiliUtils.isPublicFav(attr)
-            ? const SizedBox.shrink()
-            : IconButton(
-                iconSize: 22,
-                tooltip: '分享',
-                onPressed: () => ShareUtils.shareText(
-                  'https://www.bilibili.com/medialist/detail/ml${controller.mediaId}',
-                ),
-                icon: const Icon(Icons.share),
-              );
-      }),
       pageOrderBtn,
       Obx(
         () {
