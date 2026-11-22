@@ -25,7 +25,6 @@ class ReadOnlyInterceptor extends Interceptor {
     '/x/v2/view/dislike',
     '/x/web-interface/archive/like',
     '/pgc/season/episode/like/triple',
-    '/pgc/season/episode/community',
     // 动态：点赞、发布、转发
     '/x/dynamic/feed/dyn/thumb',
     '/x/dynamic/feed/create',
@@ -37,6 +36,14 @@ class ReadOnlyInterceptor extends Interceptor {
     '/msg/send',
     // 举报
     '/ajax/report/add',
+    '/x/dm/report/add',
+    '/x/dynamic/feed/dynamic_report/add',
+    '/dMReport/Report',
+    // 动态：纯文字发布、图片上传
+    '/dynamic_svr/create',
+    '/x/dynamic/feed/draw/upload_bfs',
+    // 直播间点赞
+    '/like/likeReportV3',
     // 音乐点赞
     '/bgm/wish/update',
   ];
