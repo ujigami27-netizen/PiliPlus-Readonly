@@ -28,17 +28,5 @@ abstract final class ShareUtils {
   static Future<void> shareText(String text) async {
     // 只读版：分享已移除
     SmartDialog.showToast('只读版已移除分享功能');
-    return;
-    if (PlatformUtils.isDesktop) {
-      Utils.copyText(text);
-      return;
-    }
-    try {
-      await SharePlus.instance.share(
-        ShareParams(text: text, sharePositionOrigin: await sharePositionOrigin),
-      );
-    } catch (e) {
-      SmartDialog.showToast(e.toString());
-    }
   }
 }

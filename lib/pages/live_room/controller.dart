@@ -307,41 +307,6 @@ class LiveRoomController extends GetxController
   void onSendDanmaku([bool fromEmote = false]) {
     // 只读版：直播间发言已移除
     SmartDialog.showToast('只读版已移除直播间发言');
-    return;
-    if (kReleaseMode && !isMainLogin) {
-      toastNotLogin();
-      return;
-    }
-    getUserMedal();
-    Get.key.currentState!.push(
-      PublishRoute(
-        barrierColor: Colors.transparent,
-        pageBuilder: (context, animation, secondaryAnimation) {
-          return Theme(
-            data: ThemeUtils.darkTheme,
-            child: LiveSendDmPanel(
-              liveRoomController: this,
-              items: savedDanmaku,
-              autofocus: !fromEmote,
-              panelType: fromEmote ? .emoji : .none,
-              onSave: (msg) {
-                if (msg.isEmpty) {
-                  savedDanmaku?.clear();
-                  savedDanmaku = null;
-                } else {
-                  savedDanmaku = msg.toList();
-                }
-              },
-            ),
-          );
-        },
-        transitionDuration: fromEmote
-            ? const Duration(milliseconds: 400)
-            : PlatformUtils.isDesktop
-            ? const Duration(milliseconds: 350)
-            : const Duration(milliseconds: 400),
-      ),
-    );
   }
 
   void onAtUser(DanmakuMsg item) {

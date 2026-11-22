@@ -347,34 +347,6 @@ class _MemberPageState extends State<MemberPage> {
     PopupMenuButton(
       icon: const Icon(Icons.more_vert),
       itemBuilder: (_) => <PopupMenuEntry>[
-        if (_userController.account.mid != _mid) ...[
-          PopupMenuItem(
-            onTap: () => _userController.blockUser(context),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.block, size: 19),
-                const SizedBox(width: 10),
-                Text(
-                  _userController.relation.value != 128 ? '加入黑名单' : '移除黑名单',
-                ),
-              ],
-            ),
-          ),
-          if (_userController.account.isLogin &&
-              _userController.isFollowed == 1)
-            PopupMenuItem(
-              onTap: _userController.onRemoveFan,
-              child: const Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.remove_circle_outline_outlined, size: 19),
-                  SizedBox(width: 10),
-                  Text('移除粉丝'),
-                ],
-              ),
-            ),
-        ],
         if (PlatformUtils.isMobile)
           PopupMenuItem(
             onTap: _createShortcut,
