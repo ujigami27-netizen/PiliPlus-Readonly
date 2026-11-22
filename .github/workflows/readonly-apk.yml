@@ -31,7 +31,8 @@ jobs:
         with:
           channel: stable
           flutter-version-file: pubspec.yaml
-          cache: true
+          # 关掉 Flutter SDK 缓存：runner 磁盘不够，缓存保存会失败并把整条流水线标红
+          cache: false
 
       # PiliPlus 依赖打过补丁的 Flutter SDK；这一步失败必须停，
       # 否则报错会出现在离根因很远的地方。
