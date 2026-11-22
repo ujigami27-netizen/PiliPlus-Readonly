@@ -1905,6 +1905,33 @@ class HeaderControlState extends State<HeaderControl>
                   child: Obx(
                     () => ActionItem(
                       expand: false,
+                      icon: const Icon(
+                        FontAwesomeIcons.thumbsUp,
+                        color: Colors.white,
+                      ),
+                      selectIcon: const Icon(FontAwesomeIcons.solidThumbsUp),
+                      selectStatus: introController.hasLike.value,
+                      semanticsLabel: '点赞',
+                      animation: introController.tripleAnimation,
+                      onStartTriple: () {
+                        plPlayerController.tripling = true;
+                        introController.onStartTriple();
+                      },
+                      onCancelTriple: ([bool isTapUp = false]) {
+                        plPlayerController
+                          ..tripling = false
+                          ..hideTaskControls();
+                        introController.onCancelTriple(isTapUp);
+                      },
+                    ),
+                  ),
+                ),
+                SizedBox(
+                  width: btnWidth,
+                  height: btnHeight,
+                  child: Obx(
+                    () => ActionItem(
+                      expand: false,
                       animation: introController.tripleAnimation,
                       icon: const Icon(
                         FontAwesomeIcons.b,

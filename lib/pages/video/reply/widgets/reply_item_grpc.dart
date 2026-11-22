@@ -830,7 +830,7 @@ class ReplyItemGrpc extends StatelessWidget {
           ),
         ?dialogBtn,
       ],
-      rightButton: null,
+      rightButton: ZanButtonGrpc(replyItem: replyItem),
     );
   }
 

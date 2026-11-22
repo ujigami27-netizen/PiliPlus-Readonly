@@ -423,6 +423,33 @@ class _PayCoinsPageState extends State<PayCoinsPage>
                 clipBehavior: Clip.none,
                 alignment: Alignment.centerLeft,
                 children: [
+                  GestureDetector(
+                    onTap: () {
+                      final newVal = !_coinWithLike.value;
+                      _coinWithLike.value = newVal;
+                      GStorage.setting.put(SettingBoxKey.coinWithLike, newVal);
+                    },
+                    behavior: HitTestBehavior.opaque,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const SizedBox(width: 12),
+                        Obx(
+                          () => Icon(
+                            _coinWithLike.value
+                                ? Icons.check_box_outlined
+                                : Icons.check_box_outline_blank,
+                            size: 20,
+                            color: Colors.white,
+                          ),
+                        ),
+                        const Text(
+                          ' 同时点赞',
+                          style: TextStyle(color: Colors.white),
+                        ),
+                      ],
+                    ),
+                  ),
                   Center(
                     child: GestureDetector(
                       onTap: Get.back,

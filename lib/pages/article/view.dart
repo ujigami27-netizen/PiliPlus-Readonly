@@ -481,6 +481,15 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
                   ),
                   Expanded(
                     child: textIconButton(
+                      icon: FontAwesomeIcons.thumbsUp,
+                      activatedIcon: FontAwesomeIcons.solidThumbsUp,
+                      text: '点赞',
+                      stat: stats.like,
+                      onPressed: controller.onLike,
+                    ),
+                  ),
+                  Expanded(
+                    child: textIconButton(
                       icon: FontAwesomeIcons.comment,
                       text: '评论',
                       stat: stats.comment,

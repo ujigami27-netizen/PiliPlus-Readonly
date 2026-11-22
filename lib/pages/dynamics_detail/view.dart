@@ -560,6 +560,27 @@ class _DynamicDetailPageState extends CommonDynPageMultiState<DynamicDetailPage>
                     onPressed: _jumpToComment,
                   ),
                 ),
+                Expanded(
+                  child: Builder(
+                    builder: (context) {
+                      return textIconButton(
+                        icon: FontAwesomeIcons.thumbsUp,
+                        activatedIcon: FontAwesomeIcons.solidThumbsUp,
+                        text: '点赞',
+                        stat: moduleStat?.like,
+                        onPressed: (iconColor) => RequestUtils.onLikeDynamic(
+                          dynItem,
+                          iconColor == primary,
+                          () {
+                            if (context.mounted) {
+                              (context as Element).markNeedsBuild();
+                            }
+                          },
+                        ),
+                      );
+                    },
+                  ),
+                ),
               ],
             ),
           ),

@@ -662,6 +662,20 @@ class _AudioPageState extends State<AudioPage> {
           Obx(
             () => ActionItem(
               animation: _controller.tripleAnimation,
+              icon: const Icon(FontAwesomeIcons.thumbsUp),
+              selectIcon: const Icon(
+                FontAwesomeIcons.solidThumbsUp,
+              ),
+              selectStatus: _controller.hasLike.value,
+              semanticsLabel: '点赞',
+              text: NumUtils.numFormat(audioItem.stat.like),
+              onStartTriple: _controller.onStartTriple,
+              onCancelTriple: _controller.onCancelTriple,
+            ),
+          ),
+          Obx(
+            () => ActionItem(
+              animation: _controller.tripleAnimation,
               icon: const Icon(FontAwesomeIcons.b),
               selectIcon: const Icon(FontAwesomeIcons.b),
               onTap: _controller.actionCoinVideo,

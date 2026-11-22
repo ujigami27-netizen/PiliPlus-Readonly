@@ -448,8 +448,7 @@ abstract final class VideoHttp {
         'aid': IdUtils.bv2av(bvid).toString(),
         // 'bvid': bvid,
         'multiply': multiply.toString(),
-        // 只读版：投币不附带点赞
-        'select_like': '0',
+        'select_like': selectLike.toString(),
         // 'csrf': Accounts.main.csrf,
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),

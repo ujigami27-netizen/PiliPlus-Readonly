@@ -565,11 +565,10 @@ class AudioController extends GetxController
       subId: subId,
       itemType: itemType,
       num: coin,
-      // 只读版：投币不附带点赞
-      thumbUp: false,
+      thumbUp: coinWithLike,
     );
     if (res.isSuccess) {
-      final updateLike = false;
+      final updateLike = !hasLike.value && coinWithLike;
       if (updateLike) {
         hasLike.value = true;
       }
