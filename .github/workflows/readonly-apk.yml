@@ -64,9 +64,14 @@ jobs:
       - name: Analyze
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
 
-      # 只读策略与拦截器回归测试：确保写接口不漏拦、保留接口不误拦
+      # 只读策略与拦截器回归测试：补齐 Linux 原生构建钩子依赖（cnativeapi），确保写接口不漏拦、保留接口不误拦
       - name: Test ReadOnly Policy & Interceptor
-        run: flutter test test/readonly_interceptor_test.dart
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends libgtk-3-dev libx11-dev libxi-dev
+          sudo apt-get clean
+          sudo rm -rf /var/lib/apt/lists/*
+          flutter test --no-pub test/readonly_interceptor_test.dart
 
       # 可选：配置了签名 secret 就用固定签名，否则回退 debug 签名
       - name: Write signing key
