@@ -553,6 +553,51 @@ class _DynamicDetailPageState extends CommonDynPageMultiState<DynamicDetailPage>
             child: Row(
               children: [
                 Expanded(
+                  child: Builder(
+                    builder: (btnContext) {
+                      final forward = moduleStat?.forward;
+                      return textIconButton(
+                        icon: FontAwesomeIcons.shareFromSquare,
+                        text: '转发',
+                        stat: forward,
+                        onPressed: (_) => showModalBottomSheet(
+                          context: context,
+                          isScrollControlled: true,
+                          useSafeArea: true,
+                          builder: (context) => RepostPanel(
+                            item: dynItem,
+                            onSuccess: () {
+                              if (forward != null) {
+                                int count = forward.count ?? 0;
+                                forward.count = count + 1;
+                                if (btnContext.mounted) {
+                                  (btnContext as Element).markNeedsBuild();
+                                }
+                              }
+                            },
+                            replyInfo: (
+                              oid: controller.oid,
+                              replyType: controller.replyType,
+                            ),
+                            mentionItem:
+                                dynItem.modules.moduleAuthor?.mentionItem,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                Expanded(
+                  child: textIconButton(
+                    icon: CustomIcons.share_node,
+                    text: '分享',
+                    stat: null,
+                    onPressed: (_) => ShareUtils.shareText(
+                      '${HttpString.opusBaseUrl}/${controller.dynItem.idStr}',
+                    ),
+                  ),
+                ),
+                Expanded(
                   child: textIconButton(
                     icon: FontAwesomeIcons.comment,
                     text: '评论',

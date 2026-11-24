@@ -1,3 +1,4 @@
+import 'package:PiliPlus/common/readonly_policy.dart';
 import 'package:PiliPlus/common/skeleton/video_reply.dart';
 import 'package:PiliPlus/common/sliver_single_child_delegate.dart';
 import 'package:PiliPlus/common/style.dart';
@@ -376,7 +377,22 @@ mixin CommonDynPageMixin<T extends StatefulWidget>
     child: replyButton,
   );
 
-  // 只读版：不提供发表评论入口
-  Widget get replyButton => const SizedBox.shrink();
-
+  Widget get replyButton => ReadOnlyPolicy.isPeaceMode
+      ? const SizedBox.shrink()
+      : FloatingActionButton(
+    heroTag: null,
+    onPressed: () {
+      try {
+        feedBack();
+        controller.onReply(
+          null,
+          oid: controller.oid,
+          replyType: controller.replyType,
+          mentionItem: controller.mentionItem,
+        );
+      } catch (_) {}
+    },
+    tooltip: '评论',
+    child: const Icon(Icons.reply),
+  );
 }

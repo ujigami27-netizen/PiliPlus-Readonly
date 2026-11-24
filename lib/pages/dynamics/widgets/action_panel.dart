@@ -1,3 +1,4 @@
+import 'package:PiliPlus/common/readonly_policy.dart';
 import 'package:PiliPlus/models/dynamics/result.dart';
 import 'package:PiliPlus/pages/dynamics_repost/view.dart';
 import 'package:PiliPlus/utils/num_utils.dart';
@@ -31,6 +32,44 @@ class ActionPanel extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.spaceAround,
       children: [
         Expanded(
+          child: Builder(
+            builder: (context) {
+              return TextButton.icon(
+                onPressed: () => showModalBottomSheet(
+                  context: context,
+                  isScrollControlled: true,
+                  useSafeArea: true,
+                  builder: (_) => RepostPanel(
+                    item: item,
+                    onSuccess: () {
+                      int count = forward.count ?? 0;
+                      forward.count = count + 1;
+                      if (context.mounted) {
+                        (context as Element?)?.markNeedsBuild();
+                      }
+                    },
+                    replyInfo: item.basic?.replyInfo,
+                    mentionItem: item.modules.moduleAuthor?.mentionItem,
+                  ),
+                ),
+                icon: Icon(
+                  FontAwesomeIcons.shareFromSquare,
+                  size: 16,
+                  color: outline,
+                  semanticLabel: "转发",
+                ),
+                style: btnStyle,
+                label: Text(
+                  forward.count != null
+                      ? NumUtils.numFormat(forward.count)
+                      : '转发',
+                ),
+              );
+            },
+          ),
+        ),
+        if (!ReadOnlyPolicy.isPeaceMode)
+          Expanded(
           child: TextButton.icon(
             onPressed: () => PageUtils.pushDynDetail(
               item,

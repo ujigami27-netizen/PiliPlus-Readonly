@@ -618,6 +618,15 @@ class _AudioPageState extends State<AudioPage> {
                   ),
                 ),
               ),
+              ListTile(
+                dense: true,
+                leading: const Icon(Icons.warning_amber_rounded, size: 20),
+                title: const Text('举报', style: TextStyle(fontSize: 14)),
+                onTap: () {
+                  Get.back();
+                  PageUtils.reportVideo(_controller.oid.toInt());
+                },
+              ),
               if (_controller.player case final player?) ...[
                 ListTile(
                   dense: true,
@@ -711,6 +720,17 @@ class _AudioPageState extends State<AudioPage> {
             semanticsLabel: '评论',
             text: NumUtils.numFormat(
               audioItem.stat.reply,
+            ),
+          ),
+          ActionItem(
+            icon: const Icon(
+              FontAwesomeIcons.shareFromSquare,
+            ),
+            onTap: () => _controller.actionShareVideo(context),
+            selectStatus: false,
+            semanticsLabel: '分享',
+            text: NumUtils.numFormat(
+              audioItem.stat.share,
             ),
           ),
           if (audioItem.associatedItem.hasOid() &&

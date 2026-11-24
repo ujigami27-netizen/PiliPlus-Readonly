@@ -1,3 +1,4 @@
+import 'package:PiliPlus/common/readonly_policy.dart';
 import 'package:PiliPlus/common/assets.dart';
 import 'package:PiliPlus/common/widgets/custom_icon.dart';
 import 'package:PiliPlus/common/widgets/dynamic_sliver_app_bar/dynamic_sliver_app_bar.dart';
@@ -140,8 +141,32 @@ class _DynTopicPageState extends State<DynTopicPage>
           ),
         ),
       ),
-      // 只读版：不提供「参与话题」入口
-      fab: const SizedBox.shrink(),
+      fab: SlideTransition(
+        position: fabAnimation,
+        child: Padding(
+          padding: .only(
+            right: kFloatingActionButtonMargin + padding.right,
+            bottom: kFloatingActionButtonMargin + padding.bottom,
+          ),
+          child: FloatingActionButton.extended(
+            onPressed: () {
+              if (_controller.isLogin) {
+                CreateDynPanel.onCreateDyn(
+                  context,
+                  topic: Pair(
+                    first: int.parse(_controller.topicId),
+                    second: _controller.topicName,
+                  ),
+                );
+              } else {
+                SmartDialog.showToast('账号未登录');
+              }
+            },
+            icon: const Icon(CustomIcons.topic_tag, size: 20),
+            label: const Text('参与话题'),
+          ),
+        ),
+      ),
     );
   }
 
@@ -289,7 +314,13 @@ class _DynTopicPageState extends State<DynTopicPage>
           ),
         ),
         actions: [
-          // 只读版：移除话题分享与举报入口，仅保留收藏
+          if (!ReadOnlyPolicy.isPeaceMode)
+            IconButton(
+              onPressed: () => ShareUtils.shareText(
+                '${_controller.topicName} https://m.bilibili.com/topic-detail?topic_id=${_controller.topicId}',
+              ),
+              icon: const Icon(MdiIcons.share),
+            ),
           PopupMenuButton(
             itemBuilder: (context) {
               return [
@@ -298,6 +329,19 @@ class _DynTopicPageState extends State<DynTopicPage>
                   child: Text(
                     '${_controller.isFav.value ? '取消' : ''}收藏',
                   ),
+                ),
+                if (!ReadOnlyPolicy.isPeaceMode)
+                  PopupMenuItem(
+                    child: const Text('举报'),
+                  onTap: () {
+                    if (!_controller.isLogin) {
+                      SmartDialog.showToast('账号未登录');
+                      return;
+                    }
+                    PageUtils.inAppWebview(
+                      '${HttpString.baseUrl}/h5/topic-active/topic-report?topic_id=${_controller.topicId}&topic_name=${_controller.topicName}&${ThemeUtils.themeUrl(colorScheme.isDark)}',
+                    );
+                  },
                 ),
               ];
             },

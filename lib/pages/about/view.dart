@@ -1,10 +1,11 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:PiliPlus/pages/setting/peace_mode_page.dart';
+import 'package:PiliPlus/common/readonly_policy.dart';
 import 'package:PiliPlus/build_config.dart';
 import 'package:PiliPlus/common/assets.dart';
 import 'package:PiliPlus/common/constants.dart';
-import 'package:PiliPlus/common/readonly_policy.dart';
 import 'package:PiliPlus/common/style.dart';
 import 'package:PiliPlus/common/widgets/dialog/dialog.dart';
 import 'package:PiliPlus/common/widgets/dialog/export_import.dart';
@@ -115,23 +116,22 @@ class _AboutPageState extends State<AboutPage> {
             ),
           ),
           ListTile(
-            title: Text(
-              '${Constants.appName} 只读版',
+            title: const Text(
+              ReadOnlyPolicy.appName,
               textAlign: TextAlign.center,
-              style: theme.textTheme.titleMedium!.copyWith(height: 2),
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, height: 2),
             ),
             subtitle: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
-                  '专注浏览体验的 B 站只读客户端分支',
+                  '安静看视频的 B 站平和只读客户端',
                   style: TextStyle(color: outline),
-                  semanticsLabel: '专注浏览体验的 B 站只读客户端分支',
                 ),
                 const SizedBox(width: 4),
                 const Icon(
                   Icons.shield_outlined,
-                  semanticLabel: "只读保护已启用",
+                  semanticLabel: "平和模式",
                   size: 18,
                 ),
               ],
@@ -146,29 +146,15 @@ class _AboutPageState extends State<AboutPage> {
             title: const Text('当前版本'),
             leading: const Icon(Icons.commit_outlined),
             trailing: Text(
-              '$currentVersion (ReadOnly)',
+              '$currentVersion (PiliPeace)',
               style: subTitleStyle,
             ),
           ),
           ListTile(
-            onTap: () => showDialog(
-              context: context,
-              builder: (context) => AlertDialog(
-                title: const Text('只读保护说明'),
-                content: SingleChildScrollView(
-                  child: Text(ReadOnlyPolicy.buildProtectionSummary()),
-                ),
-                actions: [
-                  TextButton(
-                    onPressed: Get.back,
-                    child: const Text('知道了'),
-                  ),
-                ],
-              ),
-            ),
+            onTap: () => Get.to(() => const PeaceModePage()),
             leading: const Icon(Icons.verified_user_outlined),
-            title: const Text('只读保护说明'),
-            subtitle: Text('网络拦截器与界面入口双重保护已生效', style: subTitleStyle),
+            title: const Text('平和模式与保护说明'),
+            subtitle: Text('查看只读保护范围、拦截记录与细分偏好', style: subTitleStyle),
             trailing: Icon(Icons.arrow_forward, size: 16, color: outline),
           ),
           ListTile(

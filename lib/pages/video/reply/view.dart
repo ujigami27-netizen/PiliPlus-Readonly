@@ -1,3 +1,4 @@
+import 'package:PiliPlus/common/readonly_policy.dart';
 import 'package:PiliPlus/common/skeleton/video_reply.dart';
 import 'package:PiliPlus/common/sliver_single_child_delegate.dart';
 import 'package:PiliPlus/common/style.dart';
@@ -116,7 +117,31 @@ class _VideoReplyPanelState extends State<VideoReplyPanel>
               Obx(() => _buildBody(controller.loadingState.value)),
             ],
           ),
-          fab: const SizedBox.shrink(),
+          fab: ReadOnlyPolicy.isPeaceMode
+              ? const SizedBox.shrink()
+              : SlideTransition(
+            position: fabAnimation,
+            child: Padding(
+              padding: .only(
+                right: kFloatingActionButtonMargin,
+                bottom: kFloatingActionButtonMargin + padding.bottom,
+              ),
+              child: FloatingActionButton(
+                heroTag: null,
+                onPressed: () {
+                  feedBack();
+                  controller.onReply(
+                    null,
+                    oid: controller.videoCtr.aid,
+                    replyType: controller.replyType,
+                    mentionItem: controller.mentionItem,
+                  );
+                },
+                tooltip: '发表评论',
+                child: const Icon(Icons.reply),
+              ),
+            ),
+          ),
         ),
       ),
     );

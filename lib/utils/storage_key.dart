@@ -31,7 +31,12 @@ abstract final class SettingBoxKey {
       audioPlayMode = 'audioPlayMode',
       showBatteryLevel = 'showBatteryLevel',
       playerVolume = 'playerVolume',
-      maxVolume = 'maxVolume';
+      maxVolume = 'maxVolume',
+      peaceModeEnabled = 'peaceModeEnabled',
+      peaceAllowFollow = 'peaceAllowFollow',
+      peaceAllowLikeAndCoin = 'peaceAllowLikeAndCoin',
+      peaceAllowVote = 'peaceAllowVote',
+      peaceAllowReadOnlyWhisper = 'peaceAllowReadOnlyWhisper';
 
   static const String enableVerticalExpand = 'enableVerticalExpand',
       feedBackEnable = 'feedBackEnable',

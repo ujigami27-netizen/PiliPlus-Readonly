@@ -1,6 +1,7 @@
 {
-  "appName": "PiliPlus 只读版",
-  "policyVersion": "v4.2",
+  "appName": "PiliPeace",
+  "description": "安静看视频的 B 站平和只读客户端（基于 PiliPlus，支持冷静期可逆切换）",
+  "policyVersion": "v5.0",
   "upstream": {
     "repo": "bggRGjQaUbCoE/PiliPlus",
     "branch": "main",
@@ -10,6 +11,6 @@
   "readonlyBranch": "readonly",
   "build": {
     "targetPlatform": "android-arm64",
-    "apkArtifactName": "PiliPlus-ReadOnly-arm64"
+    "apkArtifactName": "PiliPeace-arm64"
   }
 }

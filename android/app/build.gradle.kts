@@ -72,7 +72,7 @@ android {
                 resValue(
                     type = "string",
                     name = "app_name",
-                    value = "PiliPlus 只读版",
+                    value = "PiliPeace",
                 )
             }
             proguardFiles(

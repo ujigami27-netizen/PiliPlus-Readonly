@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:collection';
 
+import 'package:PiliPlus/common/readonly_policy.dart';
 import 'package:PiliPlus/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo, DetailListReply;
 import 'package:PiliPlus/grpc/reply.dart';
@@ -17,7 +18,6 @@ import 'package:PiliPlus/utils/storage_pref.dart';
 import 'package:extended_nested_scroll_view/extended_nested_scroll_view.dart';
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter/scheduler.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:super_sliver_list/super_sliver_list.dart';
 
@@ -227,9 +227,10 @@ class VideoReplyReplyController extends ReplyController
     covariant int index = -1,
     MentionItem? mentionItem,
   }) async {
-    // 只读版：不提供发表回复
-    SmartDialog.showToast('只读版已移除发表回复');
-    return;
+    if (ReadOnlyPolicy.isPeaceMode) {
+      SmartDialog.showToast(ReadOnlyPolicy.blockedMessage);
+      return;
+    }
     assert(index != -1 || replyItem.root == replyItem.id);
 
     if (await _sendReply(replyItem) case final replyInfo?) {

@@ -1,13 +1,13 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:PiliPlus/common/readonly_policy.dart';
 import 'package:PiliPlus/grpc/bilibili/im/interfaces/v1.pb.dart'
     show EmotionInfo, RspSessionMsg;
 import 'package:PiliPlus/grpc/bilibili/im/type.pb.dart' show Msg, MsgType;
 import 'package:PiliPlus/grpc/im.dart';
 import 'package:PiliPlus/http/loading_state.dart';
 import 'package:PiliPlus/http/msg.dart';
-import 'package:PiliPlus/http/readonly_interceptor.dart';
 import 'package:PiliPlus/pages/common/common_list_controller.dart';
 import 'package:PiliPlus/utils/accounts.dart';
 import 'package:PiliPlus/utils/extension/scroll_controller_ext.dart';
@@ -73,6 +73,7 @@ class WhisperDetailController extends CommonListController<RspSessionMsg, Msg> {
     }
   }
 
+  late bool _isSending = false;
   Future<void> sendMsg({
     String? message,
     Map? picMsg,
@@ -80,7 +81,68 @@ class WhisperDetailController extends CommonListController<RspSessionMsg, Msg> {
     MsgType? msgType,
     int? index,
   }) async {
-    SmartDialog.showToast(ReadOnlyInterceptor.message);
+    // debug
+    // if (loadingState.value case Success(:final response)) {
+    //   final list = List.of(response ?? <Msg>[])
+    //     ..insert(
+    //       0,
+    //       Msg.create()..mergeFromProto3Json({
+    //         "senderUid": "${account.mid}",
+    //         "receiverType": 1,
+    //         "receiverId": "$mid",
+    //         "msgType": msgType,
+    //         "content": jsonEncode({"content": message}),
+    //         "msgSeqno": "1",
+    //         "timestamp": "${DateTime.now().millisecondsSinceEpoch ~/ 1000}",
+    //         "atUids": ["0"],
+    //         "msgKey": "2",
+    //         "msgSource": msgType,
+    //       }),
+    //     );
+    //   loadingState.value = Success(list);
+    // }
+    // onClearText();
+    // scrollController.jumpToTop();
+    // SmartDialog.showToast('发送成功');
+    // return;
+    if (ReadOnlyPolicy.isPeaceMode) {
+      SmartDialog.showToast(ReadOnlyPolicy.blockedMessage);
+      return;
+    }
+    assert((message != null) ^ (picMsg != null));
+    if (_isSending) return;
+    _isSending = true;
+    feedBack();
+    SmartDialog.dismiss();
+    if (!account.isLogin) {
+      SmartDialog.showToast('请先登录');
+      return;
+    }
+    final res = await ImGrpc.sendMsg(
+      senderUid: account.mid,
+      receiverId: mid!,
+      content: msgType == .EN_MSG_TYPE_DRAW_BACK
+          ? message!
+          : jsonEncode(picMsg ?? {"content": message!}),
+      msgType:
+          msgType ?? (picMsg != null ? .EN_MSG_TYPE_PIC : .EN_MSG_TYPE_TEXT),
+    );
+    SmartDialog.dismiss();
+    if (res.isSuccess) {
+      if (msgType == .EN_MSG_TYPE_DRAW_BACK) {
+        loadingState
+          ..value.data![index!].msgStatus = 1
+          ..refresh();
+        SmartDialog.showToast('撤回成功');
+      } else {
+        onRefresh();
+        onClearText();
+        SmartDialog.showToast('发送成功');
+      }
+    } else {
+      res.toast();
+    }
+    _isSending = false;
   }
 
   @override
@@ -108,7 +170,16 @@ class WhisperDetailController extends CommonListController<RspSessionMsg, Msg> {
       );
 
   Future<LoadingState> onReport(Msg item, int reasonType, String reasonDesc) async {
-    SmartDialog.showToast(ReadOnlyInterceptor.message);
-    return const Error(ReadOnlyInterceptor.message);
+    if (ReadOnlyPolicy.isPeaceMode) {
+      SmartDialog.showToast(ReadOnlyPolicy.blockedMessage);
+      return const Error(ReadOnlyPolicy.blockedMessage);
+    }
+    return MsgHttp.imMsgReport(
+      accusedUid: item.senderUid.toInt(),
+      reasonType: reasonType,
+      reasonDesc: reasonDesc,
+      comment: {'group_id': 0, 'msg_key': item.msgKey.toString()},
+      extra: {"msg_keys": []},
+    );
   }
 }

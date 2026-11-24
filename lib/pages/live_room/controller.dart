@@ -3,11 +3,11 @@ import 'dart:convert' show jsonDecode;
 import 'dart:io' show Platform;
 import 'dart:math' as math;
 
+import 'package:PiliPlus/common/readonly_policy.dart';
 import 'package:PiliPlus/common/widgets/dialog/report.dart';
 import 'package:PiliPlus/common/widgets/flutter/text_field/controller.dart';
 import 'package:PiliPlus/http/constants.dart';
 import 'package:PiliPlus/http/live.dart';
-import 'package:PiliPlus/http/readonly_interceptor.dart';
 import 'package:PiliPlus/http/loading_state.dart';
 import 'package:PiliPlus/http/video.dart';
 import 'package:PiliPlus/models/common/super_chat_type.dart';
@@ -306,15 +306,84 @@ class LiveRoomController extends GetxController
   }
 
   void onSendDanmaku([bool fromEmote = false]) {
-    SmartDialog.showToast(ReadOnlyInterceptor.message);
+    if (ReadOnlyPolicy.isPeaceMode) {
+      SmartDialog.showToast(ReadOnlyPolicy.blockedMessage);
+      return;
+    }
+    if (kReleaseMode && !isMainLogin) {
+      toastNotLogin();
+      return;
+    }
+    getUserMedal();
+    Get.key.currentState!.push(
+      PublishRoute(
+        barrierColor: Colors.transparent,
+        pageBuilder: (context, animation, secondaryAnimation) {
+          return Theme(
+            data: ThemeUtils.darkTheme,
+            child: LiveSendDmPanel(
+              liveRoomController: this,
+              items: savedDanmaku,
+              autofocus: !fromEmote,
+              panelType: fromEmote ? .emoji : .none,
+              onSave: (msg) {
+                if (msg.isEmpty) {
+                  savedDanmaku?.clear();
+                  savedDanmaku = null;
+                } else {
+                  savedDanmaku = msg.toList();
+                }
+              },
+            ),
+          );
+        },
+        transitionDuration: fromEmote
+            ? const Duration(milliseconds: 400)
+            : PlatformUtils.isDesktop
+            ? const Duration(milliseconds: 350)
+            : const Duration(milliseconds: 400),
+      ),
+    );
   }
 
   void onAtUser(DanmakuMsg item) {
-    SmartDialog.showToast(ReadOnlyInterceptor.message);
+    savedDanmaku = [
+      RichTextItem.fromStart(
+        '@${item.name} ',
+        rawText: item.extra.mid.toString(),
+        type: .at,
+        id: item.extra.id.toString(),
+      ),
+    ];
+    onSendDanmaku();
   }
 
   void reportSC(SuperChatItem item) {
-    SmartDialog.showToast(ReadOnlyInterceptor.message);
+    if (ReadOnlyPolicy.isPeaceMode) {
+      SmartDialog.showToast(ReadOnlyPolicy.blockedMessage);
+      return;
+    }
+    if (!isMainLogin) {
+      toastNotLogin();
+      return;
+    }
+    autoWrapReportDialog(
+      Get.context!,
+      ReportOptions.liveDanmakuReport,
+      withContent: ReportOptions.liveDanmakuReportCheck,
+      contentRequired: ReportOptions.liveDanmakuReportCheck,
+      (reasonType, reasonDesc, banUid) {
+        return LiveHttp.superChatReport(
+          id: item.id,
+          roomId: roomId,
+          uid: item.uid,
+          msg: item.message,
+          reason: ReportOptions.liveDanmakuReport['']![reasonType]!,
+          ts: item.ts,
+          token: item.token,
+        );
+      },
+    );
   }
 
   void toggleDanmaku() {

@@ -1,4 +1,4 @@
-name: Build ReadOnly APK
+name: Build PiliPeace APK
 
 on:
   workflow_dispatch:
@@ -48,24 +48,19 @@ jobs:
           # 关掉 Flutter SDK 缓存：runner 磁盘不够，缓存保存会失败并把整条流水线标红
           cache: false
 
-      # PiliPlus 依赖打过补丁的 Flutter SDK；这一步失败必须停，
-      # 否则报错会出现在离根因很远的地方。
       - name: Patch Flutter SDK
         run: pwsh lib/scripts/patch.ps1 android
 
-      # 上游同款：写入版本号并生成 pili_release.json
       - name: Set version and dart-define
         run: pwsh lib/scripts/build.ps1 android
 
       - name: Pub get
         run: flutter pub get
 
-      # 用 CI 当编译器：error 级问题直接让流水线失败
       - name: Analyze
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
 
-      # 只读策略与拦截器回归测试：补齐 Linux 原生构建钩子依赖（cnativeapi），确保写接口不漏拦、保留接口不误拦
-      - name: Test ReadOnly Policy & Interceptor
+      - name: Test PiliPeace Policy & Interceptor
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends libgtk-3-dev libx11-dev libxi-dev
@@ -73,7 +68,6 @@ jobs:
           sudo rm -rf /var/lib/apt/lists/*
           flutter test --no-pub test/readonly_interceptor_test.dart
 
-      # 可选：配置了签名 secret 就用固定签名，否则回退 debug 签名
       - name: Write signing key
         run: |
           if [ -n "${{ secrets.SIGN_KEYSTORE_BASE64 }}" ]; then
@@ -106,9 +100,9 @@ jobs:
           if [ -n "$CUSTOM_TAG" ]; then
             TAG="$CUSTOM_TAG"
           else
-            TAG="readonly-v${BASE_VER}-${SHORT_SHA}"
+            TAG="pilipeace-v${BASE_VER}-${SHORT_SHA}"
           fi
-          APK_NAME="PiliPlus-ReadOnly-arm64-${SHORT_SHA}.apk"
+          APK_NAME="PiliPeace-arm64-${SHORT_SHA}.apk"
           cp build/app/outputs/flutter-apk/app-release.apk "$APK_NAME"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "apk_name=$APK_NAME" >> "$GITHUB_OUTPUT"
@@ -118,7 +112,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v7
         with:
-          name: PiliPlus-ReadOnly-arm64
+          name: PiliPeace-arm64
           path: ${{ steps.meta.outputs.apk_name }}
           if-no-files-found: error
 
@@ -131,17 +125,19 @@ jobs:
           APK="${{ steps.meta.outputs.apk_name }}"
           COMMIT_MSG=$(git log -1 --pretty=%s)
           NOTES=$(cat <<EOF
-          ### PiliPlus 只读版自动构建
+          ### PiliPeace 自动构建
+
+          安静看视频的 B 站平和只读客户端（基于 PiliPlus \`2.2.1\`，支持冷静期可逆切换平和 / 非平和模式）。
 
           - **版本**：\`${{ steps.meta.outputs.pub_ver }}\`
           - **提交**：\`${{ steps.meta.outputs.short_sha }}\` — ${COMMIT_MSG}
-          - **安装说明**：使用仓库固定签名，支持从 \`v1.1-readonly\` 及以上版本直接覆盖安装。
+          - **安装说明**：沿用固定签名与包名 \`com.example.piliplus.dev\`，支持直接覆盖安装，保留登录态与本地配置。
           EOF
           )
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$APK" --clobber
           else
             gh release create "$TAG" "$APK" \
-              --title "PiliPlus 只读版 (${TAG})" \
+              --title "PiliPeace (${TAG})" \
               --notes "$NOTES"
           fi

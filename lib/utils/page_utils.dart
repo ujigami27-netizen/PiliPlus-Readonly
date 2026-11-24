@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:PiliPlus/common/readonly_policy.dart';
 import 'package:PiliPlus/common/widgets/fractionally_sized_box.dart';
 import 'package:PiliPlus/common/widgets/image_viewer/gallery_viewer.dart';
 import 'package:PiliPlus/common/widgets/image_viewer/hero_dialog_route.dart';
@@ -67,9 +68,10 @@ abstract final class PageUtils {
     BuildContext context, {
     required Map content,
   }) async {
-    // 只读版：分享至消息已移除
-    SmartDialog.showToast('只读版已移除分享功能');
-    return;
+    if (ReadOnlyPolicy.isPeaceMode) {
+      SmartDialog.showToast(ReadOnlyPolicy.blockedMessage);
+      return;
+    }
     // if (kDebugMode) debugPrint(content.toString());
 
     List<UserModel> userList = <UserModel>[];

@@ -41,7 +41,13 @@ List<SettingsModel> get dynSettings => [
       DynamicsDataModel.enableFilter = value.pattern.isNotEmpty;
     },
   ),
-  // 只读版：已移除动态发布与转发，不展示反诈设置
+  const SwitchModel(
+    title: '发布/转发动态反诈',
+    subtitle: '发布/转发动态后检查动态是否可见',
+    leading: Icon(CustomIcons.shield_published),
+    setKey: SettingBoxKey.enableCreateDynAntifraud,
+    defaultVal: false,
+  ),
   SwitchModel(
     title: '屏蔽带货动态',
     leading: const Icon(CustomIcons.shopping_bag_not_interested),

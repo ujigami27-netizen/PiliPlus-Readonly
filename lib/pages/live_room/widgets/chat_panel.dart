@@ -371,6 +371,16 @@ class LiveRoomChatPanel extends StatelessWidget {
             },
             child: const Text('屏蔽发送者', style: TextStyle(fontSize: 13)),
           ),
+          PopupMenuItem(
+            height: 38,
+            onTap: () => HeaderControl.reportLiveDanmaku(
+              context,
+              roomId: liveRoomController.roomId,
+              msg: item.text,
+              extra: item.extra,
+            ),
+            child: const Text('举报选中弹幕', style: TextStyle(fontSize: 13)),
+          ),
         ],
       ],
     ).whenComplete(() {

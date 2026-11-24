@@ -1,10 +1,8 @@
-/// 只读版集中式策略与能力注册表。
-///
-/// 设计原则：
-/// 1. 不可变底线：[isReadOnlyBuild] 恒为 true，对外社交输出默认全部拦截；
-/// 2. 不写死规则：所有拦截路径按功能分组管理，支持通过 [extraBlockedPaths] 与
-///    [allowedPaths] 扩展或覆写，并支持编译期 `--dart-define` 调整能力开关；
-/// 3. 单一事实来源：拦截器、关于页说明与更新提示统一从此文件读取，避免多处漂移。
+import 'package:PiliPlus/utils/storage.dart';
+import 'package:PiliPlus/utils/storage_key.dart';
+import 'package:get/get.dart';
+
+/// 单条拦截规则组定义
 class ReadOnlyRuleGroup {
   const ReadOnlyRuleGroup({
     required this.id,
@@ -19,51 +17,171 @@ class ReadOnlyRuleGroup {
   final bool enabled;
 }
 
-abstract final class ReadOnlyPolicy {
-  /// 本分支恒为只读构建
-  static const bool isReadOnlyBuild = true;
+/// 运行期拦截诊断记录（仅存于内存，不落盘、不上传）
+class ReadOnlyBlockedLog {
+  const ReadOnlyBlockedLog({
+    required this.time,
+    required this.method,
+    required this.path,
+    required this.ruleId,
+    required this.ruleLabel,
+  });
 
-  /// 当前只读策略版本
-  static const String policyVersion = 'v4.3';
+  final DateTime time;
+  final String method;
+  final String path;
+  final String ruleId;
+  final String ruleLabel;
+}
+
+/// PiliPeace 集中式和平模式（只读保护）策略与能力注册表。
+///
+/// 设计原则：
+/// 1. 默认开启和平模式（[isPeaceMode] == true），屏蔽全部对外社交输出；
+/// 2. 支持在设置深处经警告与冷静期倒计时后完整切换回原版模式（所有上游代码无损保留）；
+/// 3. 不写死规则：支持运行期子开关、自定义追加拦截与临时放行覆写；
+/// 4. 单一事实来源：界面门控、网络拦截器、关于页说明与诊断日志全部由此驱动。
+abstract final class ReadOnlyPolicy {
+  /// 品牌名称
+  static const String appName = 'PiliPeace';
+
+  /// 当前策略版本
+  static const String policyVersion = 'v5.0 (PiliPeace)';
 
   /// 统一的只读拦截提示文案
-  static const String blockedMessage = '只读版已移除该功能';
+  static const String blockedMessage = '平和模式已拦截该操作';
 
   /// 手动点击检查更新时的提示文案
   static const String updateMessage =
-      '当前为 PiliPlus 只读版，请通过私有仓库 Releases 或 Actions 获取更新';
+      '当前为 PiliPeace，请前往仓库 Releases 页面获取新版';
 
-  // ---- 可通过 --dart-define 调整的能力开关（留出后续扩展空间） ----
+  /// 解除和平模式前的冷静期时长（秒）
+  static const int unlockCooldownSeconds = 10;
 
-  /// 是否保留关注 / 取关 / 特别关注与分组管理（默认保留）
-  static const bool allowFollow = bool.fromEnvironment(
-    'RO_ALLOW_FOLLOW',
-    defaultValue: true,
-  );
-
-  /// 是否保留点赞 / 点踩 / 三连 / 投币（默认保留）
-  static const bool allowLikeAndCoin = bool.fromEnvironment(
-    'RO_ALLOW_LIKE_COIN',
-    defaultValue: true,
-  );
-
-  /// 是否保留参与投票（默认保留，仅拦发起/修改投票）
-  static const bool allowVote = bool.fromEnvironment(
-    'RO_ALLOW_VOTE',
-    defaultValue: true,
-  );
-
-  /// 是否保留只读查看私信（默认保留，能看不能发）
-  static const bool allowReadOnlyWhisper = bool.fromEnvironment(
-    'RO_ALLOW_WHISPER_READ',
-    defaultValue: true,
-  );
-
-  /// 是否允许检查上游官方 Release（默认关闭，防止误装非只读版）
+  /// 是否允许检查上游官方 Release（默认关闭，防止误装非 PiliPeace 版本）
   static const bool allowUpstreamUpdateCheck = bool.fromEnvironment(
     'RO_ALLOW_UPSTREAM_UPDATE',
     defaultValue: false,
   );
+
+  // ---- 运行期可切换的响应式状态（默认安全只读） ----
+
+  static final RxBool peaceModeRx = true.obs;
+  static final RxBool allowFollowRx = true.obs;
+  static final RxBool allowLikeAndCoinRx = true.obs;
+  static final RxBool allowVoteRx = true.obs;
+  static final RxBool allowReadOnlyWhisperRx = true.obs;
+
+  static bool _storageBound = false;
+
+  /// 仅存于内存的最近拦截记录（最多保留 50 条）
+  static const int maxBlockedLogs = 50;
+  static final RxList<ReadOnlyBlockedLog> blockedLogs =
+      <ReadOnlyBlockedLog>[].obs;
+
+  /// 启动时在 GStorage.init() 之后调用，加载持久化偏好
+  static void initFromStorage() {
+    _storageBound = true;
+    final box = GStorage.setting;
+    peaceModeRx.value =
+        box.get(SettingBoxKey.peaceModeEnabled, defaultValue: true) as bool;
+    allowFollowRx.value =
+        box.get(SettingBoxKey.peaceAllowFollow, defaultValue: true) as bool;
+    allowLikeAndCoinRx.value =
+        box.get(SettingBoxKey.peaceAllowLikeAndCoin, defaultValue: true)
+            as bool;
+    allowVoteRx.value =
+        box.get(SettingBoxKey.peaceAllowVote, defaultValue: true) as bool;
+    allowReadOnlyWhisperRx.value =
+        box.get(SettingBoxKey.peaceAllowReadOnlyWhisper, defaultValue: true)
+            as bool;
+  }
+
+  /// 主开关：当前是否处于和平（只读）模式
+  static bool get isPeaceMode => peaceModeRx.value;
+
+  /// 兼容旧名
+  static bool get isReadOnlyBuild => isPeaceMode;
+
+  /// 子能力：当前是否允许关注/取关/特别关注（非和平模式恒为 true）
+  static bool get canFollow => !isPeaceMode || allowFollowRx.value;
+
+  /// 子能力：当前是否允许点赞/点踩/三连/投币（非和平模式恒为 true）
+  static bool get canLikeAndCoin => !isPeaceMode || allowLikeAndCoinRx.value;
+
+  /// 子能力：当前是否允许参与投票（非和平模式恒为 true）
+  static bool get canVote => !isPeaceMode || allowVoteRx.value;
+
+  /// 子能力：当前是否显示只读消息/私信入口（非和平模式恒为 true）
+  static bool get canReadWhisper => !isPeaceMode || allowReadOnlyWhisperRx.value;
+
+  static void setPeaceMode(bool value) {
+    peaceModeRx.value = value;
+    if (_storageBound) {
+      GStorage.setting.put(SettingBoxKey.peaceModeEnabled, value);
+    }
+  }
+
+  static void setAllowFollow(bool value) {
+    allowFollowRx.value = value;
+    if (_storageBound) {
+      GStorage.setting.put(SettingBoxKey.peaceAllowFollow, value);
+    }
+  }
+
+  static void setAllowLikeAndCoin(bool value) {
+    allowLikeAndCoinRx.value = value;
+    if (_storageBound) {
+      GStorage.setting.put(SettingBoxKey.peaceAllowLikeAndCoin, value);
+    }
+  }
+
+  static void setAllowVote(bool value) {
+    allowVoteRx.value = value;
+    if (_storageBound) {
+      GStorage.setting.put(SettingBoxKey.peaceAllowVote, value);
+    }
+  }
+
+  static void setAllowReadOnlyWhisper(bool value) {
+    allowReadOnlyWhisperRx.value = value;
+    if (_storageBound) {
+      GStorage.setting.put(SettingBoxKey.peaceAllowReadOnlyWhisper, value);
+    }
+  }
+
+  static void resetDefaultsForTest() {
+    peaceModeRx.value = true;
+    allowFollowRx.value = true;
+    allowLikeAndCoinRx.value = true;
+    allowVoteRx.value = true;
+    allowReadOnlyWhisperRx.value = true;
+    extraBlockedPaths.clear();
+    allowedPaths.clear();
+    blockedLogs.clear();
+  }
+
+  static void recordBlocked({
+    required String method,
+    required String path,
+    required ReadOnlyRuleGroup rule,
+  }) {
+    blockedLogs.insert(
+      0,
+      ReadOnlyBlockedLog(
+        time: DateTime.now(),
+        method: method,
+        path: path,
+        ruleId: rule.id,
+        ruleLabel: rule.label,
+      ),
+    );
+    if (blockedLogs.length > maxBlockedLogs) {
+      blockedLogs.removeRange(maxBlockedLogs, blockedLogs.length);
+    }
+  }
+
+  static void clearBlockedLogs() => blockedLogs.clear();
 
   /// `/x/relation/modify` 中属于拉黑/移除粉丝的 act 值（5=拉黑, 6=取消拉黑, 7=移除粉丝）
   static const Set<int> blockedRelationActs = <int>{5, 6, 7};
@@ -74,7 +192,44 @@ abstract final class ReadOnlyPolicy {
     paths: <String>['/x/relation/modify'],
   );
 
-  /// 分类管理的写接口拦截规则组
+  static const ReadOnlyRuleGroup followWriteRule = ReadOnlyRuleGroup(
+    id: 'follow_write',
+    label: '关注 / 取关 / 特别关注',
+    paths: <String>[
+      '/x/relation/modify',
+      '/x/relation/tag/special/add',
+      '/x/relation/tag/special/del',
+    ],
+  );
+
+  static const ReadOnlyRuleGroup likeAndCoinRule = ReadOnlyRuleGroup(
+    id: 'like_and_coin',
+    label: '点赞 / 点踩 / 三连 / 投币',
+    paths: <String>[
+      '/x/v2/view/like',
+      '/x/v2/view/dislike',
+      '/x/web-interface/archive/like/triple',
+      '/pgc/season/episode/like/triple',
+      '/x/v2/view/coin/add',
+      '/x/v2/reply/action',
+      '/x/v2/reply/hate',
+      '/x/v2/dm/thumbup/add',
+      '/like/likeReportV3',
+      '/x/dynamic/feed/dyn/thumb',
+      '/pgc/review/action/like',
+      '/pgc/review/action/dislike',
+      '/x/topic/like',
+      '/x/copyright-music-publicity/bgm/wish/update',
+    ],
+  );
+
+  static const ReadOnlyRuleGroup voteDoRule = ReadOnlyRuleGroup(
+    id: 'vote_do',
+    label: '参与投票',
+    paths: <String>['/x/vote/do_vote'],
+  );
+
+  /// 和平模式下始终拦截的核心对外输出规则组
   static const List<ReadOnlyRuleGroup> ruleGroups = <ReadOnlyRuleGroup>[
     ReadOnlyRuleGroup(
       id: 'comment_write',
@@ -165,11 +320,12 @@ abstract final class ReadOnlyPolicy {
   static final Set<String> allowedPaths = <String>{};
 
   /// 展开后的全部生效无条件拦截路径（兼容只读视图）
-  static List<String> get effectiveBlockedPaths => List<String>.unmodifiable(<String>[
-    for (final group in ruleGroups)
-      if (group.enabled) ...group.paths,
-    ...extraBlockedPaths,
-  ]);
+  static List<String> get effectiveBlockedPaths =>
+      List<String>.unmodifiable(<String>[
+        for (final group in ruleGroups)
+          if (group.enabled) ...group.paths,
+        ...extraBlockedPaths,
+      ]);
 
   /// 标准化路径：剥离 query 与 fragment，防止查询参数误命中
   static String normalizePath(String rawPath) {
@@ -186,7 +342,9 @@ abstract final class ReadOnlyPolicy {
     Object? data,
     Map<String, dynamic>? queryParameters,
   }) {
-    if (!isReadOnlyBuild) return null;
+    // 关闭和平模式时完全放行，恢复 100% 原版行为
+    if (!isPeaceMode) return null;
+
     final normalized = normalizePath(rawPath);
 
     for (final allowed in allowedPaths) {
@@ -195,16 +353,46 @@ abstract final class ReadOnlyPolicy {
       }
     }
 
-    // 精细区分 /x/relation/modify：保留关注/取关（act=1..4），仅拦拉黑/移除粉丝（act=5/6/7）
+    // 精细区分 /x/relation/modify：始终拦拉黑/移除粉丝，按开关控制关注/取关
     if (normalized.contains('/x/relation/modify')) {
-      if (!allowFollow) return relationBlockRule;
       final act = _extractAct(data, queryParameters);
       if (act != null && blockedRelationActs.contains(act)) {
         return relationBlockRule;
       }
+      if (!allowFollowRx.value) {
+        return followWriteRule;
+      }
       return null;
     }
 
+    // 可选子开关：关注（特别关注）
+    if (!allowFollowRx.value) {
+      for (final p in followWriteRule.paths) {
+        if (p != '/x/relation/modify' && normalized.contains(p)) {
+          return followWriteRule;
+        }
+      }
+    }
+
+    // 可选子开关：点赞/点踩/三连/投币
+    if (!allowLikeAndCoinRx.value) {
+      for (final p in likeAndCoinRule.paths) {
+        if (normalized.contains(p)) {
+          return likeAndCoinRule;
+        }
+      }
+    }
+
+    // 可选子开关：参与投票
+    if (!allowVoteRx.value) {
+      for (final p in voteDoRule.paths) {
+        if (normalized.contains(p)) {
+          return voteDoRule;
+        }
+      }
+    }
+
+    // 核心对外输出规则组
     for (final group in ruleGroups) {
       if (!group.enabled) continue;
       for (final p in group.paths) {
@@ -252,25 +440,33 @@ abstract final class ReadOnlyPolicy {
       ) !=
       null;
 
-  /// 生成供「关于」页展示的只读保护说明文案（与生效规则保持同步）
+  /// 生成供「关于」页与和平模式页展示的保护说明文案
   static String buildProtectionSummary() {
+    if (!isPeaceMode) {
+      return '当前状态：非平和模式（原版完整功能已恢复）。\n\n'
+          '你可以随时在「设置 → 隐私设置 → PiliPeace 平和模式」一键重新开启保护。';
+    }
     final retained = <String>[
       '观看视频/直播/番剧',
       '搜索与历史',
       '稍后再看与收藏',
-      if (allowFollow) '关注/取关/特别关注与分组',
+      if (allowFollowRx.value) '关注/取关/特别关注与分组',
       '本地屏蔽',
-      if (allowLikeAndCoin) '点赞/点踩/三连/投币',
-      if (allowVote) '参与投票',
-      if (allowReadOnlyWhisper) '只读查看私信与动态',
+      if (allowLikeAndCoinRx.value) '点赞/点踩/三连/投币',
+      if (allowVoteRx.value) '参与投票',
+      if (allowReadOnlyWhisperRx.value) '只读查看私信与动态',
     ];
     final blockedLabels = <String>[
       ...ruleGroups.where((g) => g.enabled).map((g) => '• ${g.label}'),
       '• ${relationBlockRule.label}',
+      if (!allowFollowRx.value) '• ${followWriteRule.label}',
+      if (!allowLikeAndCoinRx.value) '• ${likeAndCoinRule.label}',
+      if (!allowVoteRx.value) '• ${voteDoRule.label}',
       if (!allowUpstreamUpdateCheck) '• 上游官方自动更新提示',
     ].join('\n');
-    return '策略版本：$policyVersion\n\n'
+    return '策略版本：$policyVersion\n'
+        '当前状态：平和模式已开启\n\n'
         '已保留：${retained.join('、')}。\n\n'
-        '已移除并拦截：\n$blockedLabels';
+        '已隐藏并拦截：\n$blockedLabels';
   }
 }

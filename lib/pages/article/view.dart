@@ -372,6 +372,17 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
         icon: const Icon(Icons.more_vert, size: 19),
         itemBuilder: (BuildContext context) => <PopupMenuEntry>[
           PopupMenuItem(
+            onTap: () => ShareUtils.shareText(controller.url),
+            child: const Row(
+              spacing: 10,
+              mainAxisSize: .min,
+              children: [
+                Icon(Icons.share_outlined, size: 19),
+                Text('分享'),
+              ],
+            ),
+          ),
+          PopupMenuItem(
             onTap: () => Utils.copyText(controller.url),
             child: const Row(
               spacing: 10,
@@ -382,6 +393,45 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
               ],
             ),
           ),
+          if (controller.commentType == 12 &&
+              controller.stats.value != null &&
+              controller.opusData?.modules.moduleBlocked == null)
+            PopupMenuItem(
+              onTap: () async {
+                final summary = controller.summary;
+                try {
+                  if (summary.cover == null) {
+                    if (!await controller.getArticleInfo(true)) {
+                      return;
+                    }
+                  }
+                  if (mounted) {
+                    PageUtils.pmShare(
+                      this.context,
+                      content: {
+                        "id": controller.commentId,
+                        "title": "- 哔哩哔哩专栏",
+                        "headline": summary.title!, // throw
+                        "source": 6,
+                        "thumb": summary.cover!,
+                        "author": summary.author!.name,
+                        "author_id": summary.author!.mid.toString(),
+                      },
+                    );
+                  }
+                } catch (e) {
+                  SmartDialog.showToast(e.toString());
+                }
+              },
+              child: const Row(
+                spacing: 10,
+                mainAxisSize: .min,
+                children: [
+                  Icon(Icons.forward_to_inbox, size: 19),
+                  Text('分享至消息'),
+                ],
+              ),
+            ),
         ],
       ),
       const SizedBox(width: 6),
@@ -462,6 +512,55 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
               padding: .only(bottom: padding.bottom),
               child: Row(
                 children: [
+                  Expanded(
+                    child: Builder(
+                      builder: (btnContext) {
+                        final forward = stats.forward;
+                        return textIconButton(
+                          text: '转发',
+                          icon: FontAwesomeIcons.shareFromSquare,
+                          stat: forward,
+                          onPressed: () {
+                            if (controller.opusData == null &&
+                                controller.articleData?.dynIdStr == null) {
+                              SmartDialog.showToast(
+                                'err: ${controller.id}',
+                              );
+                              return;
+                            }
+                            final summary = controller.summary;
+                            showModalBottomSheet(
+                              context: context,
+                              isScrollControlled: true,
+                              useSafeArea: true,
+                              builder: (context) => RepostPanel(
+                                item: controller.opusData,
+                                dynIdStr: controller.articleData?.dynIdStr,
+                                pic: summary.cover,
+                                title: summary.title,
+                                uname: summary.author?.name,
+                                replyInfo: (
+                                  oid: controller.oid,
+                                  replyType: controller.replyType,
+                                ),
+                                mentionItem: summary.author?.mentionItem,
+                                onSuccess: () {
+                                  if (forward != null) {
+                                    int count = forward.count ?? 0;
+                                    forward.count = count + 1;
+                                    if (btnContext.mounted) {
+                                      (btnContext as Element?)
+                                          ?.markNeedsBuild();
+                                    }
+                                  }
+                                },
+                              ),
+                            );
+                          },
+                        );
+                      },
+                    ),
+                  ),
                   // Expanded(
                   //   child: textIconButton(
                   //     text: '分享',
@@ -481,19 +580,19 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
                   ),
                   Expanded(
                     child: textIconButton(
+                      icon: FontAwesomeIcons.comment,
+                      text: '评论',
+                      stat: stats.comment,
+                      onPressed: _jumpToComment,
+                    ),
+                  ),
+                  Expanded(
+                    child: textIconButton(
                       icon: FontAwesomeIcons.thumbsUp,
                       activatedIcon: FontAwesomeIcons.solidThumbsUp,
                       text: '点赞',
                       stat: stats.like,
                       onPressed: controller.onLike,
-                    ),
-                  ),
-                  Expanded(
-                    child: textIconButton(
-                      icon: FontAwesomeIcons.comment,
-                      text: '评论',
-                      stat: stats.comment,
-                      onPressed: _jumpToComment,
                     ),
                   ),
                 ],

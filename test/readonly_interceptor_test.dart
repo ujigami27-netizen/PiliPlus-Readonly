@@ -23,27 +23,25 @@ class _FakeAdapter implements HttpClientAdapter {
 }
 
 void main() {
-  tearDown(() {
-    ReadOnlyPolicy.extraBlockedPaths.clear();
-    ReadOnlyPolicy.allowedPaths.clear();
-  });
+  setUp(ReadOnlyPolicy.resetDefaultsForTest);
+  tearDown(ReadOnlyPolicy.resetDefaultsForTest);
 
-  group('ReadOnlyPolicy 拦截规则覆盖', () {
-    test('所有内置规则组路径均被正确拦截并归类', () {
-      expect(ReadOnlyPolicy.isReadOnlyBuild, isTrue);
+  group('PiliPeace 平和模式核心策略', () {
+    test('默认开启平和模式，所有核心写接口规则组均被正确拦截并归类', () {
+      expect(ReadOnlyPolicy.isPeaceMode, isTrue);
       expect(ReadOnlyPolicy.ruleGroups, isNotEmpty);
 
       for (final group in ReadOnlyPolicy.ruleGroups) {
         for (final path in group.paths) {
           final matched = ReadOnlyPolicy.matchBlockedRule(path);
-          expect(matched, isNotNull, reason: '路径应被拦截: $path');
+          expect(matched, isNotNull, reason: '平和模式下应拦截: $path');
           expect(matched!.id, equals(group.id));
           expect(ReadOnlyInterceptor.isBlockedPath(path), isTrue);
         }
       }
     });
 
-    test('带完整域名与 query 参数的写接口也能拦截，且 query 中含关键词不误拦读接口', () {
+    test('带域名与 query 参数的写接口正确拦截，query 中出现路径不误拦读接口', () {
       expect(
         ReadOnlyInterceptor.isBlockedPath(
           'https://api.bilibili.com/x/v2/reply/add?csrf=abc123',
@@ -64,7 +62,7 @@ void main() {
       );
     });
 
-    test('关系接口精细区分：放行关注/取关/特别关注，拦截拉黑与移除粉丝', () {
+    test('关系接口精细区分：默认放行关注/取关/特别关注，始终拦截拉黑与移除粉丝', () {
       expect(
         ReadOnlyInterceptor.isBlockedPath(
           '/x/relation/modify',
@@ -99,59 +97,74 @@ void main() {
       );
     });
 
-    test('保留的浏览、关注、点赞、三连、投币、收藏、投票与只读私信接口全部放行', () {
-      const allowedEndpoints = <String>[
-        '/x/web-interface/view',
-        '/x/v2/view/like',
-        '/x/v2/view/dislike',
-        '/x/web-interface/archive/like/triple',
-        '/x/v2/view/coin/add',
-        '/x/v3/fav/resource/batch-deal',
-        '/x/vote/do_vote',
-        '/x/v2/dm/thumbup/add',
-        '/xlive/app-ucenter/v1/like_info_v3/like/likeReportV3',
-        '/pgc/review/action/like',
-        '/pgc/review/action/dislike',
-        '/pgc/season/episode/community',
-        '/x/v2/reply/action',
-        '/x/v2/reply/hate',
-        '/x/v2/history/report',
-        '/x/v2/history/toview/add',
-        '/x/relation/tag/special/add',
-        '/x/relation/tag/special/del',
-        'ImInterface/SyncFetchSessionMsgs',
-      ];
+    test('细分偏好子开关可动态收紧关注、点赞三连与投票', () {
+      ReadOnlyPolicy.setAllowFollow(false);
+      expect(
+        ReadOnlyInterceptor.isBlockedPath(
+          '/x/relation/modify',
+          data: {'fid': 1, 'act': 1},
+        ),
+        isTrue,
+      );
+      expect(
+        ReadOnlyInterceptor.isBlockedPath('/x/relation/tag/special/add'),
+        isTrue,
+      );
 
-      for (final endpoint in allowedEndpoints) {
-        expect(
-          ReadOnlyInterceptor.isBlockedPath(endpoint),
-          isFalse,
-          reason: '保留接口不应被误拦: $endpoint',
-        );
-      }
+      ReadOnlyPolicy.setAllowLikeAndCoin(false);
+      expect(ReadOnlyInterceptor.isBlockedPath('/x/v2/view/like'), isTrue);
+      expect(
+        ReadOnlyInterceptor.isBlockedPath('/x/web-interface/archive/like/triple'),
+        isTrue,
+      );
+
+      ReadOnlyPolicy.setAllowVote(false);
+      expect(ReadOnlyInterceptor.isBlockedPath('/x/vote/do_vote'), isTrue);
     });
 
-    test('支持运行期扩展追加拦截路径与临时放行覆写（非硬编码）', () {
+    test('切换为非平和模式后完全放行原版接口，切回平和模式立即恢复拦截', () {
+      ReadOnlyPolicy.setPeaceMode(false);
+      expect(ReadOnlyPolicy.isPeaceMode, isFalse);
+      expect(ReadOnlyInterceptor.isBlockedPath('/x/v2/reply/add'), isFalse);
+      expect(ReadOnlyInterceptor.isBlockedPath('/x/v2/dm/post'), isFalse);
+      expect(
+        ReadOnlyInterceptor.isBlockedPath(
+          '/x/relation/modify',
+          data: {'fid': 1, 'act': 5},
+        ),
+        isFalse,
+      );
+
+      ReadOnlyPolicy.setPeaceMode(true);
+      expect(ReadOnlyInterceptor.isBlockedPath('/x/v2/reply/add'), isTrue);
+      expect(
+        ReadOnlyInterceptor.isBlockedPath(
+          '/x/relation/modify',
+          data: {'fid': 1, 'act': 5},
+        ),
+        isTrue,
+      );
+    });
+
+    test('支持运行期扩展追加拦截路径与临时放行覆写', () {
       const customPath = '/x/custom/future/write_api';
       expect(ReadOnlyInterceptor.isBlockedPath(customPath), isFalse);
 
       ReadOnlyPolicy.extraBlockedPaths.add(customPath);
       expect(ReadOnlyInterceptor.isBlockedPath(customPath), isTrue);
-      expect(ReadOnlyPolicy.matchBlockedRule(customPath)?.id, 'custom_extra');
 
       ReadOnlyPolicy.allowedPaths.add(customPath);
       expect(ReadOnlyInterceptor.isBlockedPath(customPath), isFalse);
     });
   });
 
-  group('ReadOnlyInterceptor Dio 端到端行为', () {
-    test('拦截发评论与拉黑请求，放行关注/取关请求', () async {
+  group('ReadOnlyInterceptor Dio 端到端与诊断日志', () {
+    test('平和模式拦截写请求并记录内存诊断日志，非平和模式透明放行', () async {
       final adapter = _FakeAdapter();
       final dio = Dio(BaseOptions(baseUrl: 'https://api.bilibili.com'))
         ..httpClientAdapter = adapter
         ..interceptors.add(const ReadOnlyInterceptor());
 
-      // 发评论被拦
       await expectLater(
         () => dio.post('/x/v2/reply/add', data: {'message': 'test'}),
         throwsA(
@@ -165,31 +178,25 @@ void main() {
               ),
         ),
       );
-
-      // 拉黑（act=5）被拦
-      await expectLater(
-        () => dio.post('/x/relation/modify', data: {'fid': 1, 'act': 5}),
-        throwsA(
-          isA<DioException>().having(
-            (e) => e.response?.statusCode,
-            'statusCode',
-            403,
-          ),
-        ),
-      );
       expect(adapter.requestCount, equals(0));
+      expect(ReadOnlyPolicy.blockedLogs.length, equals(1));
+      expect(ReadOnlyPolicy.blockedLogs.first.ruleId, equals('comment_write'));
 
-      // 关注（act=1）与取关（act=2）正常放行
+      // 关注放行
       final followRes = await dio.post(
         '/x/relation/modify',
         data: {'fid': 1, 'act': 1},
       );
-      final unfollowRes = await dio.post(
-        '/x/relation/modify',
-        data: {'fid': 1, 'act': 2},
-      );
       expect(followRes.statusCode, equals(200));
-      expect(unfollowRes.statusCode, equals(200));
+      expect(adapter.requestCount, equals(1));
+
+      // 切到非平和模式，发评论请求透明放行
+      ReadOnlyPolicy.setPeaceMode(false);
+      final replyRes = await dio.post(
+        '/x/v2/reply/add',
+        data: {'message': 'peace off'},
+      );
+      expect(replyRes.statusCode, equals(200));
       expect(adapter.requestCount, equals(2));
     });
   });

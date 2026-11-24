@@ -1,3 +1,4 @@
+import 'package:PiliPlus/common/readonly_policy.dart';
 import 'package:PiliPlus/common/assets.dart';
 import 'package:PiliPlus/common/style.dart';
 import 'package:PiliPlus/common/widgets/avatars.dart';
@@ -463,7 +464,36 @@ class UserInfoCard extends StatelessWidget {
         spacing: 10,
         mainAxisSize: .min,
         children: [
-          // 只读版：保留关注/取关按钮，不展示发私信按钮
+          if (!ReadOnlyPolicy.isPeaceMode && !isOwner)
+            IconButton.outlined(
+              onPressed: () {
+                if (Accounts.main.isLogin) {
+                  int mid = int.parse(card.mid!);
+                  Get.toNamed(
+                    '/whisperDetail',
+                    arguments: {
+                      'talkerId': mid,
+                      'name': card.name,
+                      'face': card.face,
+                      'mid': mid,
+                      'isLive': live?.liveStatus == 1,
+                    },
+                  );
+                }
+              },
+              icon: const Icon(Icons.mail_outline, size: 21),
+              style: ButtonStyle(
+                side: WidgetStatePropertyAll(
+                  BorderSide(
+                    width: 1.0,
+                    color: colorScheme.outline.withValues(alpha: 0.3),
+                  ),
+                ),
+                padding: const WidgetStatePropertyAll(.zero),
+                tapTargetSize: .shrinkWrap,
+                visualDensity: .compact,
+              ),
+            ),
           Expanded(
             child: FilledButton.tonal(
               onPressed: !isOwner && relation == -1 ? null : onFollow,
@@ -509,9 +539,10 @@ class UserInfoCard extends StatelessWidget {
                               0 || -1 => '关注',
                               1 => '悄悄关注',
                               2 => '已关注',
+                              // 3 => '回关',
                               4 || 6 => '已互关',
                               128 => '移除黑名单',
-                              -10 => '特别关注',
+                              -10 => '特别关注', // 该状态码并不是官方状态码
                               _ => relation.toString(),
                             },
                     ),

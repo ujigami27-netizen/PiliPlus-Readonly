@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:PiliPlus/common/readonly_policy.dart';
 import 'package:PiliPlus/common/style.dart';
 import 'package:PiliPlus/common/widgets/badge.dart';
 import 'package:PiliPlus/common/widgets/button/icon_button.dart';
@@ -463,6 +464,14 @@ class _PgcIntroPageState extends State<PgcIntroPage> {
               semanticsLabel: '再看',
               text: '再看',
             ),
+          ),
+          if (!ReadOnlyPolicy.isPeaceMode)
+            ActionItem(
+              icon: const Icon(FontAwesomeIcons.shareFromSquare),
+              onTap: () => introController.actionShareVideo(context),
+            selectStatus: false,
+            semanticsLabel: '转发',
+            text: NumUtils.numFormat(stat.share),
           ),
         ],
       ),

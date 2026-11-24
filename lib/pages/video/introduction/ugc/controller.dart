@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:math';
 
+import 'package:PiliPlus/common/readonly_policy.dart';
 import 'package:PiliPlus/common/widgets/button/icon_button.dart';
 import 'package:PiliPlus/common/widgets/scroll_physics.dart' show ReloadMixin;
 import 'package:PiliPlus/http/api.dart';
@@ -375,7 +376,77 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
               PiliAndroidHelper.openUrl(videoUrl);
             },
           ),
-          // 只读版：仅保留复制链接与其它 App 打开，移除分享视频与分享至动态
+          if (!ReadOnlyPolicy.isPeaceMode && PlatformUtils.isMobile)
+            ListTile(
+              dense: true,
+              title: const Text(
+                '分享视频',
+                style: TextStyle(fontSize: 14),
+              ),
+              onTap: () {
+                Get.back();
+                ShareUtils.shareText(
+                  '${videoDetail.title} '
+                  'UP主: ${videoDetail.owner!.name!}'
+                  ' - $videoUrl',
+                );
+              },
+            ),
+          if (!ReadOnlyPolicy.isPeaceMode && isLogin)
+            ListTile(
+              dense: true,
+              title: const Text(
+                '分享至动态',
+                style: TextStyle(fontSize: 14),
+              ),
+              onTap: () {
+                Get.back();
+                showModalBottomSheet(
+                  context: context,
+                  isScrollControlled: true,
+                  useSafeArea: true,
+                  builder: (context) => RepostPanel(
+                    rid: videoDetail.aid,
+                    dynType: 8,
+                    pic: videoDetail.pic,
+                    title: videoDetail.title,
+                    uname: videoDetail.owner?.name,
+                    replyInfo: (
+                      oid: videoDetailCtr.aid,
+                      replyType: videoDetailCtr.videoType.replyType,
+                    ),
+                    mentionItem: videoDetail.owner?.mentionItem,
+                  ),
+                );
+              },
+            ),
+          if (isLogin)
+            ListTile(
+              dense: true,
+              title: const Text(
+                '分享至消息',
+                style: TextStyle(fontSize: 14),
+              ),
+              onTap: () {
+                Get.back();
+                try {
+                  PageUtils.pmShare(
+                    context,
+                    content: {
+                      "id": videoDetail.aid!.toString(),
+                      "title": videoDetail.title!,
+                      "headline": videoDetail.title!,
+                      "source": 5,
+                      "thumb": videoDetail.pic!,
+                      "author": videoDetail.owner!.name!,
+                      "author_id": videoDetail.owner!.mid!.toString(),
+                    },
+                  );
+                } catch (e) {
+                  SmartDialog.showToast(e.toString());
+                }
+              },
+            ),
         ],
       ),
     );

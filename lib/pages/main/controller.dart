@@ -235,12 +235,9 @@ class MainController extends GetxController
           .map(NavigationBarType.values.elementAt)
           .toList();
     }
-    this.navigationBars = navigationBars.isEmpty
-        ? <NavigationBarType>[NavigationBarType.home]
-        : navigationBars;
+    this.navigationBars = navigationBars;
     final defPage = Pref.defaultHomePage;
-    final defIndex = this.navigationBars.indexOf(defPage);
-    selectedIndex.value = defIndex < 0 ? 0 : defIndex;
+    selectedIndex.value = math.max(0, navigationBars.indexOf(defPage));
   }
 
   void checkDefaultSearch([bool shouldCheck = false]) {

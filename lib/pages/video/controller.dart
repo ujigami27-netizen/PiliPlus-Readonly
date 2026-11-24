@@ -4,6 +4,7 @@ import 'dart:io' show Platform, File;
 import 'dart:math' show min;
 import 'dart:ui';
 
+import 'package:PiliPlus/common/readonly_policy.dart';
 import 'package:PiliPlus/common/style.dart';
 import 'package:PiliPlus/common/widgets/pair.dart';
 import 'package:PiliPlus/common/widgets/progress_bar/segment_progress_bar.dart';
@@ -15,7 +16,6 @@ import 'package:PiliPlus/http/browser_ua.dart';
 import 'package:PiliPlus/http/fav.dart';
 import 'package:PiliPlus/http/init.dart';
 import 'package:PiliPlus/http/loading_state.dart';
-import 'package:PiliPlus/http/readonly_interceptor.dart';
 import 'package:PiliPlus/http/user.dart';
 import 'package:PiliPlus/http/video.dart';
 import 'package:PiliPlus/models/common/account_type.dart';
@@ -644,9 +644,47 @@ class VideoDetailController extends GetxController
   ({int mode, int fontSize, Color color})? dmConfig;
   String? savedDanmaku;
 
-  /// 只读版：发送弹幕已移除
+  /// 发送弹幕
   Future<void> showShootDanmakuSheet() async {
-    SmartDialog.showToast(ReadOnlyInterceptor.message);
+    if (ReadOnlyPolicy.isPeaceMode) {
+      SmartDialog.showToast(ReadOnlyPolicy.blockedMessage);
+      return;
+    }
+    if (plPlayerController.dmState.contains(cid.value)) {
+      SmartDialog.showToast('UP主已关闭弹幕');
+      return;
+    }
+    final isPlaying =
+        _autoPlay.value && plPlayerController.playerStatus.isPlaying;
+    if (isPlaying) {
+      await plPlayerController.pause();
+    }
+    await Get.key.currentState!.push(
+      PublishRoute(
+        pageBuilder: (buildContext, animation, secondaryAnimation) {
+          final child = SendDanmakuPanel(
+            cid: cid.value,
+            bvid: bvid,
+            progress: plPlayerController.positionInMilliseconds,
+            initialValue: savedDanmaku,
+            onSave: (danmaku) => savedDanmaku = danmaku,
+            onSuccess: (danmakuModel) {
+              savedDanmaku = null;
+              plPlayerController.danmakuController?.addDanmaku(danmakuModel);
+            },
+            dmConfig: dmConfig,
+            onSaveDmConfig: (dmConfig) => this.dmConfig = dmConfig,
+          );
+          if (plPlayerController.darkVideoPage) {
+            return Theme(data: ThemeUtils.darkTheme, child: child);
+          }
+          return child;
+        },
+      ),
+    );
+    if (isPlaying) {
+      plPlayerController.play();
+    }
   }
 
   VideoItem findVideoByQa(int qa, {bool setCodecs = false}) {

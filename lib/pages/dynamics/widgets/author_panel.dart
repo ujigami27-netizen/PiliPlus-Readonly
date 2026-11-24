@@ -318,6 +318,61 @@ class AuthorPanel extends StatelessWidget {
               ),
               ListTile(
                 title: Text(
+                  '分享动态',
+                  style: theme.textTheme.titleSmall,
+                ),
+                leading: const Icon(Icons.share_outlined, size: 19),
+                onTap: () {
+                  Get.back();
+                  ShareUtils.shareText(
+                    '${HttpString.opusBaseUrl}/${item.idStr}',
+                  );
+                },
+                minLeadingWidth: 0,
+              ),
+              if (BiliUtils.isDynOrArticle(commentType) &&
+                  item.modules.moduleDynamic?.major?.blocked == null)
+                ListTile(
+                  title: Text('分享至消息', style: theme.textTheme.titleSmall),
+                  leading: const Icon(Icons.forward_to_inbox, size: 19),
+                  onTap: () {
+                    Get.back();
+                    try {
+                      final isDyn = commentType == 17;
+                      final id = isDyn ? item.idStr : item.basic!.ridStr!;
+                      final source = switch (commentType) {
+                        11 => 2,
+                        12 => 6,
+                        17 => 11,
+                        _ => throw UnsupportedError(commentType.toString()),
+                      };
+                      final moduleDynamic = item.modules.moduleDynamic!;
+                      final title =
+                          moduleDynamic.desc?.text ??
+                          moduleDynamic.major!.opus!.summary!.text!;
+                      final thumb = isDyn
+                          ? moduleAuthor.face
+                          : moduleDynamic.major?.opus?.pics?.firstOrNull?.url;
+                      PageUtils.pmShare(
+                        context,
+                        content: {
+                          "id": id,
+                          "title": title,
+                          "headline": "",
+                          "source": source,
+                          if (thumb?.isNotEmpty == true) "thumb": thumb,
+                          "author": moduleAuthor.name,
+                          "author_id": moduleAuthor.mid.toString(),
+                        },
+                      );
+                    } catch (e) {
+                      SmartDialog.showToast(e.toString());
+                    }
+                  },
+                  minLeadingWidth: 0,
+                ),
+              ListTile(
+                title: Text(
                   '临时屏蔽：${moduleAuthor.name}',
                   style: theme.textTheme.titleSmall,
                 ),
@@ -349,7 +404,189 @@ class AuthorPanel extends StatelessWidget {
                   leading: const Icon(CustomIcons.shield_published, size: 19),
                   title: Text('检查动态', style: theme.textTheme.titleSmall!),
                 ),
-                // 只读版：移除置顶、互动设置、可见范围、编辑与删除动态入口
+                if (onSetTop != null)
+                  ListTile(
+                    onTap: () {
+                      Get.back();
+                      onSetTop!(moduleAuthor.isTop ?? false, item.idStr);
+                    },
+                    minLeadingWidth: 0,
+                    leading: const Icon(Icons.vertical_align_top, size: 19),
+                    title: Text(
+                      '${moduleAuthor.isTop == true ? '取消' : ''}置顶',
+                      style: theme.textTheme.titleSmall!,
+                    ),
+                  ),
+                if (onSetReplySubject != null)
+                  ListTile(
+                    onTap: () async {
+                      Get.back();
+                      final res = await ReplyHttp.replyInteraction(
+                        oid: item.basic!.commentIdStr!,
+                        type: commentType!,
+                      );
+                      if (res case Success(:final response)) {
+                        if (context.mounted) {
+                          showDialog(
+                            context: context,
+                            builder: (context) {
+                              final selection = response.upReplySelection;
+                              final enableSelection = selection.status == 1;
+
+                              final reply = response.upReply;
+                              final enableReply = reply.status == 1;
+
+                              return SimpleDialog(
+                                clipBehavior: .hardEdge,
+                                contentPadding: const .symmetric(vertical: 12),
+                                children: [
+                                  ListTile(
+                                    dense: true,
+                                    enabled: selection.canModify,
+                                    title: Text(
+                                      '${enableSelection ? '停止' : '开启'}评论精选',
+                                      style: const TextStyle(fontSize: 14),
+                                    ),
+                                    onTap: () {
+                                      Get.back();
+                                      onSetReplySubject!(
+                                        enableSelection ? 2 : 1,
+                                      );
+                                    },
+                                  ),
+                                  ListTile(
+                                    dense: true,
+                                    enabled: reply.canModify,
+                                    title: Text(
+                                      '${enableReply ? '关闭' : '恢复'}评论',
+                                      style: const TextStyle(fontSize: 14),
+                                    ),
+                                    onTap: () {
+                                      Get.back();
+                                      onSetReplySubject!(enableReply ? 3 : 4);
+                                    },
+                                  ),
+                                ],
+                              );
+                            },
+                          );
+                        }
+                      } else {
+                        res.toast();
+                      }
+                    },
+                    minLeadingWidth: 0,
+                    leading: const Icon(
+                      Icons.mark_unread_chat_alt_outlined,
+                      size: 19,
+                    ),
+                    title: Text(
+                      '互动设置',
+                      style: theme.textTheme.titleSmall!,
+                    ),
+                  ),
+                if (onSetPubSetting != null)
+                  ListTile(
+                    onTap: () {
+                      Get.back();
+
+                      final isPrivate = moduleAuthor.badgeText != null;
+                      Future<void> onTap() async {
+                        Get.back();
+                        if ((await onSetPubSetting!(
+                          isPrivate,
+                          item.idStr,
+                        )).isSuccess) {
+                          if (context.mounted) {
+                            (context as Element).markNeedsBuild();
+                          }
+                        }
+                      }
+
+                      showDialog(
+                        context: context,
+                        builder: (context) => SimpleDialog(
+                          clipBehavior: Clip.hardEdge,
+                          contentPadding: const .symmetric(vertical: 12),
+                          children: [
+                            ListTile(
+                              dense: true,
+                              enabled: isPrivate,
+                              title: const Text(
+                                '所有用户可见',
+                                style: TextStyle(fontSize: 14),
+                              ),
+                              onTap: onTap,
+                            ),
+                            ListTile(
+                              dense: true,
+                              enabled: !isPrivate,
+                              title: const Text(
+                                '仅自己可见',
+                                style: TextStyle(fontSize: 14),
+                              ),
+                              onTap: onTap,
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                    minLeadingWidth: 0,
+                    leading: const Icon(Icons.visibility, size: 19),
+                    title: Text('可见范围', style: theme.textTheme.titleSmall!),
+                  ),
+                if (onEdit != null)
+                  ListTile(
+                    onTap: () {
+                      Get.back();
+                      onEdit!();
+                    },
+                    minLeadingWidth: 0,
+                    leading: const Icon(Icons.edit_note, size: 19),
+                    title: Text('编辑动态', style: theme.textTheme.titleSmall!),
+                  ),
+                if (onRemove != null)
+                  ListTile(
+                    onTap: () {
+                      Get.back();
+                      showDialog(
+                        context: context,
+                        builder: (context) => AlertDialog(
+                          title: const Text('确定删除该动态?'),
+                          actions: [
+                            TextButton(
+                              onPressed: Get.back,
+                              child: Text(
+                                '取消',
+                                style: TextStyle(
+                                  color: theme.colorScheme.outline,
+                                ),
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: () {
+                                Get.back();
+                                onRemove!(item.idStr);
+                              },
+                              child: const Text('确定'),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                    minLeadingWidth: 0,
+                    leading: Icon(
+                      Icons.delete_outline,
+                      color: theme.colorScheme.error,
+                      size: 19,
+                    ),
+                    title: Text(
+                      '删除',
+                      style: theme.textTheme.titleSmall!.copyWith(
+                        color: theme.colorScheme.error,
+                      ),
+                    ),
+                  ),
               ],
               if (!Accounts.main.isLogin)
                 ListTile(
@@ -369,6 +606,44 @@ class AuthorPanel extends StatelessWidget {
                     Get.back();
                     Pref.setBlackMid(moduleAuthor.mid!);
                     SmartDialog.showToast('屏蔽成功');
+                  },
+                  minLeadingWidth: 0,
+                )
+              else
+                ListTile(
+                  title: Text(
+                    '举报',
+                    style: theme.textTheme.titleSmall!.copyWith(
+                      color: theme.colorScheme.error,
+                    ),
+                  ),
+                  leading: Icon(
+                    Icons.error_outline_outlined,
+                    size: 19,
+                    color: theme.colorScheme.error,
+                  ),
+                  onTap: () {
+                    Get.back();
+                    autoWrapReportDialog(
+                      context,
+                      mid: () => moduleAuthor.mid!,
+                      ReportOptions.dynamicReport,
+                      (reasonType, reasonDesc, banUid) {
+                        if (banUid) {
+                          VideoHttp.relationMod(
+                            mid: moduleAuthor.mid!,
+                            act: 5,
+                            reSrc: 11,
+                          );
+                        }
+                        return UserHttp.dynamicReport(
+                          mid: moduleAuthor.mid!,
+                          dynId: item.idStr,
+                          reasonType: reasonType,
+                          reasonDesc: reasonDesc,
+                        );
+                      },
+                    );
                   },
                   minLeadingWidth: 0,
                 ),

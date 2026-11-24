@@ -708,6 +708,18 @@ class _LiveRoomPageState extends State<LiveRoomPage>
                   ],
                 ),
               ),
+              if (PlatformUtils.isMobile)
+                PopupMenuItem(
+                  onTap: () => ShareUtils.shareText(liveUrl),
+                  child: const Row(
+                    spacing: 10,
+                    mainAxisSize: .min,
+                    children: [
+                      Icon(Icons.share, size: 19),
+                      Text('分享直播间'),
+                    ],
+                  ),
+                ),
               PopupMenuItem(
                 onTap: () => PageUtils.inAppWebview(liveUrl, off: true),
                 child: const Row(
@@ -719,6 +731,38 @@ class _LiveRoomPageState extends State<LiveRoomPage>
                   ],
                 ),
               ),
+              if (liveController.roomInfoH5.value != null)
+                PopupMenuItem(
+                  onTap: () {
+                    try {
+                      RoomInfoH5Data roomInfo =
+                          liveController.roomInfoH5.value!;
+                      PageUtils.pmShare(
+                        this.context,
+                        content: {
+                          "cover": roomInfo.roomInfo!.cover!,
+                          "sourceID": liveController.roomId.toString(),
+                          "title": roomInfo.roomInfo!.title!,
+                          "url": liveUrl,
+                          "authorID": roomInfo.roomInfo!.uid.toString(),
+                          "source": "直播",
+                          "desc": roomInfo.roomInfo!.title!,
+                          "author": roomInfo.anchorInfo!.baseInfo!.uname,
+                        },
+                      );
+                    } catch (e) {
+                      SmartDialog.showToast(e.toString());
+                    }
+                  },
+                  child: const Row(
+                    spacing: 10,
+                    mainAxisSize: .min,
+                    children: [
+                      Icon(Icons.forward_to_inbox, size: 19),
+                      Text('分享至消息'),
+                    ],
+                  ),
+                ),
             ];
           },
         ),
@@ -816,8 +860,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
         color: Color(0x1AFFFFFF),
       ),
       child: GestureDetector(
-        // 只读版：不再触发发言面板
-        onTap: null,
+        onTap: liveController.onSendDanmaku,
         behavior: .opaque,
         child: Padding(
           padding: const .only(top: 5, bottom: 10),
@@ -852,7 +895,9 @@ class _LiveRoomPageState extends State<LiveRoomPage>
                   },
                 ),
                 ?medalBtn,
-                const Spacer(),
+                const Expanded(
+                  child: Text('发送弹幕', style: TextStyle(color: baseWhite)),
+                ),
                 Builder(
                   builder: (context) {
                     final isLogin = kDebugMode || liveController.isMainLogin;
@@ -920,6 +965,19 @@ class _LiveRoomPageState extends State<LiveRoomPage>
                       ),
                     );
                   },
+                ),
+                SizedBox(
+                  width: 34,
+                  height: 34,
+                  child: IconButton(
+                    style: IconButton.styleFrom(padding: EdgeInsets.zero),
+                    onPressed: () => liveController.onSendDanmaku(true),
+                    icon: const Icon(
+                      size: 22,
+                      color: baseWhite,
+                      Icons.emoji_emotions_outlined,
+                    ),
+                  ),
                 ),
               ],
             ),

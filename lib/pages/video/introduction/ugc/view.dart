@@ -1,3 +1,4 @@
+import 'package:PiliPlus/common/readonly_policy.dart';
 import 'package:PiliPlus/common/assets.dart';
 import 'package:PiliPlus/common/constants.dart';
 import 'package:PiliPlus/common/style.dart';
@@ -543,6 +544,14 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
               semanticsLabel: '再看',
               text: '再看',
             ),
+          ),
+          if (!ReadOnlyPolicy.isPeaceMode)
+            ActionItem(
+              icon: const Icon(FontAwesomeIcons.shareFromSquare),
+              onTap: () => introController.actionShareVideo(context),
+            selectStatus: false,
+            semanticsLabel: '分享',
+            text: !isLoading ? NumUtils.numFormat(stat!.share!) : null,
           ),
         ],
       ),

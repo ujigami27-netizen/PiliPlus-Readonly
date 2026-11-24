@@ -1,6 +1,7 @@
 import 'dart:io' show Platform;
 import 'dart:math' as math;
 
+import 'package:PiliPlus/common/readonly_policy.dart';
 import 'package:PiliPlus/common/style.dart';
 import 'package:PiliPlus/common/widgets/button/icon_button.dart';
 import 'package:PiliPlus/common/widgets/dialog/report_member.dart';
@@ -347,6 +348,48 @@ class _MemberPageState extends State<MemberPage> {
     PopupMenuButton(
       icon: const Icon(Icons.more_vert),
       itemBuilder: (_) => <PopupMenuEntry>[
+        if (!ReadOnlyPolicy.isPeaceMode && _userController.account.mid != _mid) ...[
+          PopupMenuItem(
+            onTap: () => _userController.blockUser(context),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.block, size: 19),
+                const SizedBox(width: 10),
+                Text(
+                  _userController.relation.value != 128 ? '加入黑名单' : '移除黑名单',
+                ),
+              ],
+            ),
+          ),
+          if (_userController.account.isLogin &&
+              _userController.isFollowed == 1)
+            PopupMenuItem(
+              onTap: _userController.onRemoveFan,
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.remove_circle_outline_outlined, size: 19),
+                  SizedBox(width: 10),
+                  Text('移除粉丝'),
+                ],
+              ),
+            ),
+        ],
+        if (!ReadOnlyPolicy.isPeaceMode)
+          PopupMenuItem(
+            onTap: _userController.shareUser,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.share_outlined, size: 19),
+              const SizedBox(width: 10),
+              Text(
+                _userController.account.mid != _mid ? '分享UP主' : '分享我的主页',
+              ),
+            ],
+          ),
+        ),
         if (PlatformUtils.isMobile)
           PopupMenuItem(
             onTap: _createShortcut,
@@ -513,6 +556,31 @@ class _MemberPageState extends State<MemberPage> {
                   ],
                 ),
               ),
+            if (!ReadOnlyPolicy.isPeaceMode) ...[
+              const PopupMenuDivider(),
+              PopupMenuItem(
+                onTap: () => showMemberReportDialog(
+                context,
+                name: _userController.username,
+                mid: _mid,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.error_outline,
+                    size: 19,
+                    color: theme.error,
+                  ),
+                  const SizedBox(width: 10),
+                  Text(
+                    '举报',
+                    style: TextStyle(color: theme.error),
+                  ),
+                ],
+              ),
+            ),
+            ],
           ],
       ],
     ),

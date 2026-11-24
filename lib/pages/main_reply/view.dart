@@ -1,3 +1,4 @@
+import 'package:PiliPlus/common/readonly_policy.dart';
 import 'package:PiliPlus/common/skeleton/video_reply.dart';
 import 'package:PiliPlus/common/sliver_single_child_delegate.dart';
 import 'package:PiliPlus/common/style.dart';
@@ -85,7 +86,32 @@ class _MainReplyPageState extends State<MainReplyPage>
           ),
         ).constraintWidth(),
       ),
-      fab: const SizedBox.shrink(),
+      fab: ReadOnlyPolicy.isPeaceMode
+          ? const SizedBox.shrink()
+          : SlideTransition(
+        position: fabAnimation,
+        child: Padding(
+          padding: .only(
+            right: kFloatingActionButtonMargin + padding.right,
+            bottom: kFloatingActionButtonMargin + padding.bottom,
+          ),
+          child: FloatingActionButton(
+            heroTag: null,
+            onPressed: () {
+              try {
+                feedBack();
+                controller.onReply(
+                  null,
+                  oid: controller.oid,
+                  replyType: controller.replyType,
+                );
+              } catch (_) {}
+            },
+            tooltip: '评论',
+            child: const Icon(Icons.reply),
+          ),
+        ),
+      ),
     );
   }
 

@@ -1,3 +1,4 @@
+import 'package:PiliPlus/common/readonly_policy.dart';
 import 'package:PiliPlus/common/assets.dart';
 import 'package:PiliPlus/common/constants.dart';
 import 'package:PiliPlus/common/style.dart';
@@ -595,7 +596,14 @@ class _SavePanelState extends State<SavePanel> {
                       showBottom = !showBottom;
                     }),
                   ),
-                  // 只读版：移除分享按钮，保留本地保存图片
+                  if (!ReadOnlyPolicy.isPeaceMode && PlatformUtils.isMobile)
+                    iconButton(
+                      size: 42,
+                      tooltip: '分享',
+                      context: context,
+                      icon: const Icon(Icons.share),
+                      onPressed: () => _onSaveOrSharePic(true),
+                    ),
                   iconButton(
                     size: 42,
                     tooltip: '保存',

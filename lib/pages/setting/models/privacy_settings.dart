@@ -1,3 +1,5 @@
+import 'package:PiliPlus/common/readonly_policy.dart';
+import 'package:PiliPlus/pages/setting/peace_mode_page.dart';
 import 'package:PiliPlus/common/widgets/custom_icon.dart';
 import 'package:PiliPlus/common/widgets/stateful_builder.dart';
 import 'package:PiliPlus/models/common/account_type.dart';
@@ -45,6 +47,14 @@ List<SettingsModel> get privacySettings => [
     leading: const Icon(Icons.flag_outlined),
     title: '了解账号模式',
     subtitle: '查看各个账号模式作用的API列表',
+  ),
+  NormalModel(
+    onTap: (context, setState) => Get.to(() => const PeaceModePage()),
+    leading: const Icon(Icons.shield_outlined),
+    title: 'PiliPeace 平和模式',
+    getSubtitle: () => ReadOnlyPolicy.isPeaceMode
+        ? '当前：平和模式（只读保护生效中）'
+        : '当前：非平和模式（原版完整功能）',
   ),
 ];
 

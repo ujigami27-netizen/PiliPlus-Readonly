@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:PiliPlus/common/readonly_policy.dart';
 import 'package:PiliPlus/common/assets.dart';
 import 'package:PiliPlus/common/constants.dart';
 import 'package:PiliPlus/common/style.dart';
@@ -813,6 +814,20 @@ class ReplyItemGrpc extends StatelessWidget {
     return _replyActionBarLayout(
       noPad: noPad,
       leftButtons: [
+        if (!ReadOnlyPolicy.isPeaceMode && onReply != null)
+          _replyTextButton(
+            label: '回复',
+            textStyle: textStyle,
+            icon: Icon(
+              Icons.reply,
+              size: 18,
+              color: colorScheme.outline.withValues(alpha: 0.8),
+            ),
+            onPressed: () {
+              feedBack();
+              onReply!(replyItem);
+            },
+          ),
         if (replyControl.translationSwitch ==
             .TRANSLATION_SWITCH_SHOW_TRANSLATION)
           _buildTranslateBtn(
@@ -1314,6 +1329,68 @@ class ReplyItemGrpc extends StatelessWidget {
             ),
           ),
         ],
+        if (ownerMid == upMid || ownerMid == item.member.mid)
+          ListTile(
+            onTap: () async {
+              Get.back();
+              bool? isDelete = await showDialog<bool>(
+                context: context,
+                builder: (context) {
+                  final colorScheme = ColorScheme.of(context);
+                  return AlertDialog(
+                    title: const Text('删除评论'),
+                    content: Text.rich(
+                      TextSpan(
+                        children: [
+                          const TextSpan(text: '确定删除这条评论吗？\n\n'),
+                          if (ownerMid != item.member.mid) ...[
+                            TextSpan(
+                              text: '@${item.member.name}',
+                              style: TextStyle(color: colorScheme.primary),
+                            ),
+                            const TextSpan(text: ':\n'),
+                          ],
+                          TextSpan(text: message),
+                        ],
+                      ),
+                    ),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Get.back(result: false),
+                        child: Text(
+                          '取消',
+                          style: TextStyle(color: colorScheme.outline),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () => Get.back(result: true),
+                        child: const Text('确定'),
+                      ),
+                    ],
+                  );
+                },
+              );
+              if (isDelete == null || !isDelete) {
+                return;
+              }
+              SmartDialog.showLoading(msg: '删除中...');
+              final res = await VideoHttp.replyDel(
+                type: item.type.toInt(),
+                oid: item.oid.toInt(),
+                rpid: item.id.toInt(),
+              );
+              SmartDialog.dismiss();
+              if (res.isSuccess) {
+                SmartDialog.showToast('删除成功');
+                onDelete?.call();
+              } else {
+                SmartDialog.showToast('删除失败, $res');
+              }
+            },
+            minLeadingWidth: 0,
+            leading: Icon(Icons.delete_outlined, color: errorColor, size: 19),
+            title: Text('删除', style: style.copyWith(color: errorColor)),
+          ),
         if (ownerMid.isZero)
           ListTile(
             onTap: () {
@@ -1329,6 +1406,42 @@ class ReplyItemGrpc extends StatelessWidget {
               '屏蔽',
               style: TextStyle(fontSize: 14, color: errorColor),
             ),
+          )
+        else
+          ListTile(
+            onTap: () {
+              Get.back();
+
+              final oid = item.oid;
+              final rpid = item.id;
+
+              autoWrapReportDialog(
+                context,
+                onRemove: onDelete,
+                mid: () => item.mid.toInt(),
+                ReportOptions.commentReport,
+                withContent: ReportOptions.withContentReply,
+                contentRequired: ReportOptions.contentRequiredReply,
+                reportUrl:
+                    'https://www.bilibili.com/h5/comment/report?oid=$oid&pageType=${item.type}&rpid=$rpid&platform=android&build=8430300&${ThemeUtils.themeUrl(colorScheme.isDark)}',
+                (reasonType, reasonDesc, banUid) async {
+                  final res = await ReplyHttp.report(
+                    rpid: rpid,
+                    oid: oid,
+                    reasonType: reasonType,
+                    reasonDesc: reasonDesc,
+                    banUid: banUid,
+                  );
+                  if (res.isSuccess) {
+                    onDelete?.call();
+                  }
+                  return res;
+                },
+              );
+            },
+            minLeadingWidth: 0,
+            leading: Icon(Icons.error_outline, color: errorColor, size: 19),
+            title: Text('举报', style: style.copyWith(color: errorColor)),
           ),
         if (replyLevel == 1 && !isSubReply && ownerMid == upMid)
           ListTile(

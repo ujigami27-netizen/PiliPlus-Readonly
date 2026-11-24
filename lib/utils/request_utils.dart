@@ -1,6 +1,7 @@
 import 'dart:convert' show jsonEncode;
 import 'dart:math';
 
+import 'package:PiliPlus/common/readonly_policy.dart';
 import 'package:PiliPlus/common/widgets/dialog/dialog.dart';
 import 'package:PiliPlus/common/widgets/dialog/simple_dialog_option.dart';
 import 'package:PiliPlus/common/widgets/selection_text.dart';
@@ -73,6 +74,10 @@ abstract final class RequestUtils {
     required Map content,
     String? message,
   }) async {
+    if (ReadOnlyPolicy.isPeaceMode) {
+      SmartDialog.showToast(ReadOnlyPolicy.blockedMessage);
+      return false;
+    }
     final ownerMid = Accounts.main.mid;
     final contentRes = await ImGrpc.sendMsg(
       senderUid: ownerMid,
@@ -136,6 +141,10 @@ abstract final class RequestUtils {
     required ValueChanged<int>? afterMod,
     RelationData? followStatus,
   }) async {
+    if (!ReadOnlyPolicy.canFollow) {
+      SmartDialog.showToast(ReadOnlyPolicy.blockedMessage);
+      return;
+    }
     if (mid == null) {
       return;
     }

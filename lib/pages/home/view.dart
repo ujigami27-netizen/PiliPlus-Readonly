@@ -1,3 +1,4 @@
+import 'package:PiliPlus/common/readonly_policy.dart';
 import 'package:PiliPlus/common/style.dart';
 import 'package:PiliPlus/common/widgets/custom_height_widget.dart';
 import 'package:PiliPlus/common/widgets/image/network_img_layer.dart';
@@ -267,11 +268,11 @@ Widget userAvatar({
   );
 }
 
-// 只读版：保留消息/私信入口以便只读查看（发送与撤回已在私信页和拦截器禁用）
 Widget msgBadge(MainController mainController) {
   return Obx(
     () {
-      if (mainController.accountService.isLogin.value) {
+      if (mainController.accountService.isLogin.value &&
+          ReadOnlyPolicy.canReadWhisper) {
         final count = mainController.msgUnReadCount.value;
         final isNumBadge = mainController.msgBadgeMode == .number;
         return IconButton(

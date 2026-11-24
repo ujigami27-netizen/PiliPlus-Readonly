@@ -297,6 +297,13 @@ class _MusicDetailPageState extends CommonDynPageState<MusicDetailPage> {
                 //   ),
                 // ),
                 Expanded(
+                  child: textIconButton(
+                    icon: CustomIcons.share_node,
+                    text: '分享',
+                    onPressed: () => ShareUtils.shareText(controller.shareUrl),
+                  ),
+                ),
+                Expanded(
                   child: Builder(
                     builder: (context) => textIconButton(
                       icon: FontAwesomeIcons.thumbsUp,

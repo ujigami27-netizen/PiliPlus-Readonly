@@ -1,8 +1,8 @@
 import 'dart:io' show Platform;
 
+import 'package:PiliPlus/common/readonly_policy.dart';
 import 'package:PiliPlus/build_config.dart';
 import 'package:PiliPlus/common/constants.dart';
-import 'package:PiliPlus/common/readonly_policy.dart';
 import 'package:PiliPlus/http/api.dart';
 import 'package:PiliPlus/http/browser_ua.dart';
 import 'package:PiliPlus/http/init.dart';
@@ -17,7 +17,7 @@ import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 
 abstract final class Update {
-  // 检查更新（受 ReadOnlyPolicy.allowUpstreamUpdateCheck 控制，默认关闭避免误装非只读版）
+  // 检查更新
   static Future<void> checkUpdate([bool isAuto = true]) async {
     if (!ReadOnlyPolicy.allowUpstreamUpdateCheck) {
       if (!isAuto) {
