@@ -438,6 +438,9 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
   Widget followButton(BuildContext context) {
     return Obx(
       () {
+        if (!ReadOnlyPolicy.canFollow) {
+          return const SizedBox.shrink();
+        }
         int attr = introController.followStatus.value.attribute ?? 0;
         return TextButton(
           onPressed: () => introController.actionRelationMod(context),
@@ -835,7 +838,8 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
                 right: -6,
                 child: Obx(
                   () {
-                    if (introController.staffRelations['status'] == true &&
+                    if (ReadOnlyPolicy.canFollow &&
+                        introController.staffRelations['status'] == true &&
                         introController.staffRelations['${item.mid}'] == null) {
                       return Material(
                         type: .circle,

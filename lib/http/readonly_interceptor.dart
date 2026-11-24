@@ -28,17 +28,24 @@ class ReadOnlyInterceptor extends Interceptor {
 
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
+    if (!ReadOnlyPolicy.isPeaceMode) {
+      handler.next(options);
+      return;
+    }
+    final uriPath = options.uri.path;
     final matched =
         ReadOnlyPolicy.matchBlockedRule(
           options.path,
           data: options.data,
           queryParameters: options.queryParameters,
         ) ??
-        ReadOnlyPolicy.matchBlockedRule(
-          options.uri.path,
-          data: options.data,
-          queryParameters: options.queryParameters,
-        );
+        (uriPath != options.path
+            ? ReadOnlyPolicy.matchBlockedRule(
+                uriPath,
+                data: options.data,
+                queryParameters: options.queryParameters,
+              )
+            : null);
 
     if (matched != null) {
       ReadOnlyPolicy.recordBlocked(

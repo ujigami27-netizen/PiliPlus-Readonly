@@ -1828,11 +1828,12 @@ class HeaderControlState extends State<HeaderControl>
                         : const SizedBox.shrink(),
                   ),
                 if (!isPortrait || isFullScreen || PlatformUtils.isDesktop) ...[
-                  SizedBox(
-                    width: btnWidth,
-                    height: btnHeight,
-                    child: IconButton(
-                      tooltip: '发弹幕',
+                  if (!ReadOnlyPolicy.isPeaceMode)
+                    SizedBox(
+                      width: btnWidth,
+                      height: btnHeight,
+                      child: IconButton(
+                        tooltip: '发弹幕',
                       style: btnStyle,
                       onPressed: videoDetailCtr.showShootDanmakuSheet,
                       icon: const Icon(
@@ -2016,16 +2017,17 @@ class HeaderControlState extends State<HeaderControl>
                     semanticsLabel: '缓存',
                   ),
                 ),
-                SizedBox(
-                  width: btnWidth,
-                  height: btnHeight,
-                  child: ActionItem(
-                    expand: false,
-                    icon: const Icon(
-                      FontAwesomeIcons.shareFromSquare,
-                      color: Colors.white,
-                    ),
-                    onTap: () => introController.actionShareVideo(context),
+                if (!ReadOnlyPolicy.isPeaceMode)
+                  SizedBox(
+                    width: btnWidth,
+                    height: btnHeight,
+                    child: ActionItem(
+                      expand: false,
+                      icon: const Icon(
+                        FontAwesomeIcons.shareFromSquare,
+                        color: Colors.white,
+                      ),
+                      onTap: () => introController.actionShareVideo(context),
                     semanticsLabel: '分享',
                   ),
                 ),

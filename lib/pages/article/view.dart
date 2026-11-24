@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:PiliPlus/common/readonly_policy.dart';
 import 'package:PiliPlus/common/style.dart';
 import 'package:PiliPlus/common/widgets/badge.dart';
 import 'package:PiliPlus/common/widgets/flutter/refresh_indicator.dart';
@@ -371,8 +372,9 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
       PopupMenuButton(
         icon: const Icon(Icons.more_vert, size: 19),
         itemBuilder: (BuildContext context) => <PopupMenuEntry>[
-          PopupMenuItem(
-            onTap: () => ShareUtils.shareText(controller.url),
+          if (!ReadOnlyPolicy.isPeaceMode)
+            PopupMenuItem(
+              onTap: () => ShareUtils.shareText(controller.url),
             child: const Row(
               spacing: 10,
               mainAxisSize: .min,
@@ -393,7 +395,8 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
               ],
             ),
           ),
-          if (controller.commentType == 12 &&
+          if (!ReadOnlyPolicy.isPeaceMode &&
+              controller.commentType == 12 &&
               controller.stats.value != null &&
               controller.opusData?.modules.moduleBlocked == null)
             PopupMenuItem(

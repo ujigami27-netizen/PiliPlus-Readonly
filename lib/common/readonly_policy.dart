@@ -327,8 +327,13 @@ abstract final class ReadOnlyPolicy {
         ...extraBlockedPaths,
       ]);
 
-  /// 标准化路径：剥离 query 与 fragment，防止查询参数误命中
+  /// 标准化路径：对普通相对路径零对象分配快速返回，对完整 URL/带参路径剥离 query 与 fragment
   static String normalizePath(String rawPath) {
+    if (!rawPath.contains('://') &&
+        !rawPath.contains('?') &&
+        !rawPath.contains('#')) {
+      return rawPath;
+    }
     final parsed = Uri.tryParse(rawPath);
     if (parsed != null && parsed.path.isNotEmpty) {
       return parsed.path;

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:PiliPlus/common/readonly_policy.dart';
 import 'package:PiliPlus/common/style.dart';
 import 'package:PiliPlus/common/widgets/custom_icon.dart';
 import 'package:PiliPlus/common/widgets/flutter/dyn_tab_bar.dart';
@@ -552,10 +553,11 @@ class _DynamicDetailPageState extends CommonDynPageMultiState<DynamicDetailPage>
             padding: EdgeInsets.only(bottom: padding.bottom),
             child: Row(
               children: [
-                Expanded(
-                  child: Builder(
-                    builder: (btnContext) {
-                      final forward = moduleStat?.forward;
+                if (!ReadOnlyPolicy.isPeaceMode)
+                  Expanded(
+                    child: Builder(
+                      builder: (btnContext) {
+                        final forward = moduleStat?.forward;
                       return textIconButton(
                         icon: FontAwesomeIcons.shareFromSquare,
                         text: '转发',
@@ -587,10 +589,11 @@ class _DynamicDetailPageState extends CommonDynPageMultiState<DynamicDetailPage>
                     },
                   ),
                 ),
-                Expanded(
-                  child: textIconButton(
-                    icon: CustomIcons.share_node,
-                    text: '分享',
+                if (!ReadOnlyPolicy.isPeaceMode)
+                  Expanded(
+                    child: textIconButton(
+                      icon: CustomIcons.share_node,
+                      text: '分享',
                     stat: null,
                     onPressed: (_) => ShareUtils.shareText(
                       '${HttpString.opusBaseUrl}/${controller.dynItem.idStr}',

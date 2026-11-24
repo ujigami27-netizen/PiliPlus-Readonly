@@ -1,5 +1,6 @@
 import 'dart:math' show min;
 
+import 'package:PiliPlus/common/readonly_policy.dart';
 import 'package:PiliPlus/common/assets.dart';
 import 'package:PiliPlus/common/style.dart';
 import 'package:PiliPlus/common/widgets/button/icon_button.dart';
@@ -722,11 +723,12 @@ class _AudioPageState extends State<AudioPage> {
               audioItem.stat.reply,
             ),
           ),
-          ActionItem(
-            icon: const Icon(
-              FontAwesomeIcons.shareFromSquare,
-            ),
-            onTap: () => _controller.actionShareVideo(context),
+          if (!ReadOnlyPolicy.isPeaceMode)
+            ActionItem(
+              icon: const Icon(
+                FontAwesomeIcons.shareFromSquare,
+              ),
+              onTap: () => _controller.actionShareVideo(context),
             selectStatus: false,
             semanticsLabel: '分享',
             text: NumUtils.numFormat(

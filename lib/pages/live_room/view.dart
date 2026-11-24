@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:ui';
 
+import 'package:PiliPlus/common/readonly_policy.dart';
 import 'package:PiliPlus/common/assets.dart';
 import 'package:PiliPlus/common/style.dart';
 import 'package:PiliPlus/common/widgets/button/icon_button.dart';
@@ -860,7 +861,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
         color: Color(0x1AFFFFFF),
       ),
       child: GestureDetector(
-        onTap: liveController.onSendDanmaku,
+        onTap: ReadOnlyPolicy.isPeaceMode ? null : liveController.onSendDanmaku,
         behavior: .opaque,
         child: Padding(
           padding: const .only(top: 5, bottom: 10),
@@ -895,9 +896,11 @@ class _LiveRoomPageState extends State<LiveRoomPage>
                   },
                 ),
                 ?medalBtn,
-                const Expanded(
-                  child: Text('发送弹幕', style: TextStyle(color: baseWhite)),
-                ),
+                ReadOnlyPolicy.isPeaceMode
+                    ? const Spacer()
+                    : const Expanded(
+                        child: Text('发送弹幕', style: TextStyle(color: baseWhite)),
+                      ),
                 Builder(
                   builder: (context) {
                     final isLogin = kDebugMode || liveController.isMainLogin;
@@ -966,12 +969,13 @@ class _LiveRoomPageState extends State<LiveRoomPage>
                     );
                   },
                 ),
-                SizedBox(
-                  width: 34,
-                  height: 34,
-                  child: IconButton(
-                    style: IconButton.styleFrom(padding: EdgeInsets.zero),
-                    onPressed: () => liveController.onSendDanmaku(true),
+                if (!ReadOnlyPolicy.isPeaceMode)
+                  SizedBox(
+                    width: 34,
+                    height: 34,
+                    child: IconButton(
+                      style: IconButton.styleFrom(padding: EdgeInsets.zero),
+                      onPressed: () => liveController.onSendDanmaku(true),
                     icon: const Icon(
                       size: 22,
                       color: baseWhite,

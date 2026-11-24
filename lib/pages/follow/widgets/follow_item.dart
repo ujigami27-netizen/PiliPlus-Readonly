@@ -1,3 +1,4 @@
+import 'package:PiliPlus/common/readonly_policy.dart';
 import 'package:PiliPlus/common/widgets/pendant_avatar.dart';
 import 'package:PiliPlus/models_new/follow/list.dart';
 import 'package:PiliPlus/pages/share/view.dart' show UserModel;
@@ -24,7 +25,7 @@ class FollowItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = ColorScheme.of(context);
     Widget? followBtn;
-    if (isOwner) {
+    if (isOwner && ReadOnlyPolicy.canFollow) {
       final isFollow = item.attribute != -1;
       followBtn = FilledButton.tonal(
         onPressed: () => RequestUtils.actionRelationMod(

@@ -1,3 +1,4 @@
+import 'package:PiliPlus/common/readonly_policy.dart';
 import 'package:PiliPlus/common/widgets/button/icon_button.dart';
 import 'package:PiliPlus/common/widgets/dialog/dialog.dart';
 import 'package:PiliPlus/common/widgets/flutter/pop_scope.dart';
@@ -197,7 +198,9 @@ class _FavDetailPageState extends State<FavDetailPage>
       ),
       Obx(() {
         final attr = controller.folderInfo.value.attr;
-        return attr == -1 || !BiliUtils.isPublicFav(attr)
+        return ReadOnlyPolicy.isPeaceMode ||
+                attr == -1 ||
+                !BiliUtils.isPublicFav(attr)
             ? const SizedBox.shrink()
             : IconButton(
                 iconSize: 22,
@@ -258,7 +261,8 @@ class _FavDetailPageState extends State<FavDetailPage>
                   onTap: () => controller.onFav(folderInfo.favState == 1),
                   child: Text('${folderInfo.favState == 1 ? '取消' : ''}收藏'),
                 ),
-              if (BiliUtils.isPublicFav(folderInfo.attr))
+              if (!ReadOnlyPolicy.isPeaceMode &&
+                  BiliUtils.isPublicFav(folderInfo.attr))
                 PopupMenuItem(
                   onTap: () => showModalBottomSheet(
                     context: context,
