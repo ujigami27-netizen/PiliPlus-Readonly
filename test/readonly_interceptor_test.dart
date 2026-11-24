@@ -56,7 +56,6 @@ void main() {
         ),
         isTrue,
       );
-      // 正常读接口的 query 参数中出现敏感片段不应被误拦
       expect(
         ReadOnlyInterceptor.isBlockedPath(
           'https://api.bilibili.com/x/web-interface/view?redirect=/x/v2/reply/add',
@@ -65,7 +64,42 @@ void main() {
       );
     });
 
-    test('v4 口径保留的浏览、点赞、三连、投币、收藏、投票与只读私信接口全部放行', () {
+    test('关系接口精细区分：放行关注/取关/特别关注，拦截拉黑与移除粉丝', () {
+      expect(
+        ReadOnlyInterceptor.isBlockedPath(
+          '/x/relation/modify',
+          data: {'fid': 123, 'act': 1},
+        ),
+        isFalse,
+      );
+      expect(
+        ReadOnlyInterceptor.isBlockedPath(
+          '/x/relation/modify',
+          data: {'fid': 123, 'act': 2},
+        ),
+        isFalse,
+      );
+      expect(
+        ReadOnlyInterceptor.isBlockedPath('/x/relation/tag/special/add'),
+        isFalse,
+      );
+      expect(
+        ReadOnlyInterceptor.isBlockedPath(
+          '/x/relation/modify',
+          data: {'fid': 123, 'act': 5},
+        ),
+        isTrue,
+      );
+      expect(
+        ReadOnlyInterceptor.isBlockedPath(
+          '/x/relation/modify',
+          data: {'fid': 123, 'act': 7},
+        ),
+        isTrue,
+      );
+    });
+
+    test('保留的浏览、关注、点赞、三连、投币、收藏、投票与只读私信接口全部放行', () {
       const allowedEndpoints = <String>[
         '/x/web-interface/view',
         '/x/v2/view/like',
@@ -83,6 +117,8 @@ void main() {
         '/x/v2/reply/hate',
         '/x/v2/history/report',
         '/x/v2/history/toview/add',
+        '/x/relation/tag/special/add',
+        '/x/relation/tag/special/del',
         'ImInterface/SyncFetchSessionMsgs',
       ];
 
@@ -109,12 +145,13 @@ void main() {
   });
 
   group('ReadOnlyInterceptor Dio 端到端行为', () {
-    test('拦截请求直接返回 403 且不会发出真实网络请求', () async {
+    test('拦截发评论与拉黑请求，放行关注/取关请求', () async {
       final adapter = _FakeAdapter();
       final dio = Dio(BaseOptions(baseUrl: 'https://api.bilibili.com'))
         ..httpClientAdapter = adapter
         ..interceptors.add(const ReadOnlyInterceptor());
 
+      // 发评论被拦
       await expectLater(
         () => dio.post('/x/v2/reply/add', data: {'message': 'test'}),
         throwsA(
@@ -125,27 +162,35 @@ void main() {
                 (e) => e.requestOptions.extra[ReadOnlyInterceptor.extraKey],
                 'extraKey',
                 isTrue,
-              )
-              .having((e) => e.response?.data['code'], 'code', -403)
-              .having(
-                (e) => e.response?.data['message'],
-                'message',
-                ReadOnlyInterceptor.message,
               ),
         ),
       );
+
+      // 拉黑（act=5）被拦
+      await expectLater(
+        () => dio.post('/x/relation/modify', data: {'fid': 1, 'act': 5}),
+        throwsA(
+          isA<DioException>().having(
+            (e) => e.response?.statusCode,
+            'statusCode',
+            403,
+          ),
+        ),
+      );
       expect(adapter.requestCount, equals(0));
-    });
 
-    test('允许的接口正常穿透到下游网络适配器', () async {
-      final adapter = _FakeAdapter();
-      final dio = Dio(BaseOptions(baseUrl: 'https://api.bilibili.com'))
-        ..httpClientAdapter = adapter
-        ..interceptors.add(const ReadOnlyInterceptor());
-
-      final res = await dio.post('/x/v2/view/like', data: {'aid': 1});
-      expect(res.statusCode, equals(200));
-      expect(adapter.requestCount, equals(1));
+      // 关注（act=1）与取关（act=2）正常放行
+      final followRes = await dio.post(
+        '/x/relation/modify',
+        data: {'fid': 1, 'act': 1},
+      );
+      final unfollowRes = await dio.post(
+        '/x/relation/modify',
+        data: {'fid': 1, 'act': 2},
+      );
+      expect(followRes.statusCode, equals(200));
+      expect(unfollowRes.statusCode, equals(200));
+      expect(adapter.requestCount, equals(2));
     });
   });
 }

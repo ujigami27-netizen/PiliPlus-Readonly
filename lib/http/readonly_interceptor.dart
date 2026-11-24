@@ -16,15 +16,30 @@ class ReadOnlyInterceptor extends Interceptor {
 
   static List<String> get blockedPaths => ReadOnlyPolicy.effectiveBlockedPaths;
 
-  /// 判断给定路径是否命中只读拦截规则（自动剥离 query 参数）
-  static bool isBlockedPath(String rawPath) =>
-      ReadOnlyPolicy.isBlockedPath(rawPath);
+  /// 判断给定路径（及可选请求参数）是否命中只读拦截规则
+  static bool isBlockedPath(
+    String rawPath, {
+    Object? data,
+    Map<String, dynamic>? queryParameters,
+  }) => ReadOnlyPolicy.isBlockedPath(
+    rawPath,
+    data: data,
+    queryParameters: queryParameters,
+  );
 
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
     final matched =
-        ReadOnlyPolicy.matchBlockedRule(options.path) ??
-        ReadOnlyPolicy.matchBlockedRule(options.uri.path);
+        ReadOnlyPolicy.matchBlockedRule(
+          options.path,
+          data: options.data,
+          queryParameters: options.queryParameters,
+        ) ??
+        ReadOnlyPolicy.matchBlockedRule(
+          options.uri.path,
+          data: options.data,
+          queryParameters: options.queryParameters,
+        );
 
     if (matched != null) {
       if (kDebugMode) {

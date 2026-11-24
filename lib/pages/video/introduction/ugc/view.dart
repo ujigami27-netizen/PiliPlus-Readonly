@@ -746,7 +746,7 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
               ),
             ),
           ),
-          const SizedBox.shrink(),
+          followButton(context),
         ],
         if (isHorizontal) ...[
           const SizedBox(width: 10),
@@ -821,7 +821,41 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
                           ),
                   ),
                 ),
-              // 只读版：移除合作 UP 主快捷关注按钮
+              Positioned(
+                top: 0,
+                right: -6,
+                child: Obx(
+                  () {
+                    if (introController.staffRelations['status'] == true &&
+                        introController.staffRelations['${item.mid}'] == null) {
+                      return Material(
+                        type: .circle,
+                        color: colorScheme.secondaryContainer,
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: () => RequestUtils.actionRelationMod(
+                            context: context,
+                            mid: item.mid,
+                            isFollow: false,
+                            afterMod: (val) =>
+                                introController.staffRelations['${item.mid}'] =
+                                    true,
+                          ),
+                          child: Padding(
+                            padding: const .all(2),
+                            child: Icon(
+                              MdiIcons.plus,
+                              size: 16,
+                              color: colorScheme.onSecondaryContainer,
+                            ),
+                          ),
+                        ),
+                      );
+                    }
+                    return const SizedBox.shrink();
+                  },
+                ),
+              ),
             ],
           ),
           const SizedBox(width: 8),

@@ -24,7 +24,7 @@ abstract final class ReadOnlyPolicy {
   static const bool isReadOnlyBuild = true;
 
   /// 当前只读策略版本
-  static const String policyVersion = 'v4.2';
+  static const String policyVersion = 'v4.3';
 
   /// 统一的只读拦截提示文案
   static const String blockedMessage = '只读版已移除该功能';
@@ -34,6 +34,12 @@ abstract final class ReadOnlyPolicy {
       '当前为 PiliPlus 只读版，请通过私有仓库 Releases 或 Actions 获取更新';
 
   // ---- 可通过 --dart-define 调整的能力开关（留出后续扩展空间） ----
+
+  /// 是否保留关注 / 取关 / 特别关注与分组管理（默认保留）
+  static const bool allowFollow = bool.fromEnvironment(
+    'RO_ALLOW_FOLLOW',
+    defaultValue: true,
+  );
 
   /// 是否保留点赞 / 点踩 / 三连 / 投币（默认保留）
   static const bool allowLikeAndCoin = bool.fromEnvironment(
@@ -59,6 +65,15 @@ abstract final class ReadOnlyPolicy {
     defaultValue: false,
   );
 
+  /// `/x/relation/modify` 中属于拉黑/移除粉丝的 act 值（5=拉黑, 6=取消拉黑, 7=移除粉丝）
+  static const Set<int> blockedRelationActs = <int>{5, 6, 7};
+
+  static const ReadOnlyRuleGroup relationBlockRule = ReadOnlyRuleGroup(
+    id: 'relation_block',
+    label: '拉黑 / 取消拉黑 / 移除粉丝',
+    paths: <String>['/x/relation/modify'],
+  );
+
   /// 分类管理的写接口拦截规则组
   static const List<ReadOnlyRuleGroup> ruleGroups = <ReadOnlyRuleGroup>[
     ReadOnlyRuleGroup(
@@ -79,15 +94,6 @@ abstract final class ReadOnlyPolicy {
         '/x/v2/dm/post',
         '/x/dm/recall',
         '/x/dm/report/add',
-      ],
-    ),
-    ReadOnlyRuleGroup(
-      id: 'relation_write',
-      label: '关注 / 特别关注 / 拉黑',
-      paths: <String>[
-        '/x/relation/modify',
-        '/x/relation/tag/special/add',
-        '/x/relation/tag/special/del',
       ],
     ),
     ReadOnlyRuleGroup(
@@ -158,7 +164,7 @@ abstract final class ReadOnlyPolicy {
   /// 预留运行期扩展点：可按需临时放行指定路径（优先级高于规则组）
   static final Set<String> allowedPaths = <String>{};
 
-  /// 展开后的全部生效拦截路径（兼容只读视图）
+  /// 展开后的全部生效无条件拦截路径（兼容只读视图）
   static List<String> get effectiveBlockedPaths => List<String>.unmodifiable(<String>[
     for (final group in ruleGroups)
       if (group.enabled) ...group.paths,
@@ -174,8 +180,12 @@ abstract final class ReadOnlyPolicy {
     return rawPath.split('?').first.split('#').first;
   }
 
-  /// 命中拦截时返回对应规则组（自定义追加命中时返回虚拟组），未命中返回 null
-  static ReadOnlyRuleGroup? matchBlockedRule(String rawPath) {
+  /// 按路径 + 请求体/查询参数综合判断是否应拦截
+  static ReadOnlyRuleGroup? matchBlockedRule(
+    String rawPath, {
+    Object? data,
+    Map<String, dynamic>? queryParameters,
+  }) {
     if (!isReadOnlyBuild) return null;
     final normalized = normalizePath(rawPath);
 
@@ -183,6 +193,16 @@ abstract final class ReadOnlyPolicy {
       if (normalized.contains(allowed)) {
         return null;
       }
+    }
+
+    // 精细区分 /x/relation/modify：保留关注/取关（act=1..4），仅拦拉黑/移除粉丝（act=5/6/7）
+    if (normalized.contains('/x/relation/modify')) {
+      if (!allowFollow) return relationBlockRule;
+      final act = _extractAct(data, queryParameters);
+      if (act != null && blockedRelationActs.contains(act)) {
+        return relationBlockRule;
+      }
+      return null;
     }
 
     for (final group in ruleGroups) {
@@ -206,7 +226,31 @@ abstract final class ReadOnlyPolicy {
     return null;
   }
 
-  static bool isBlockedPath(String rawPath) => matchBlockedRule(rawPath) != null;
+  static int? _extractAct(
+    Object? data,
+    Map<String, dynamic>? queryParameters,
+  ) {
+    dynamic raw;
+    if (data is Map) {
+      raw = data['act'];
+    }
+    raw ??= queryParameters?['act'];
+    if (raw is int) return raw;
+    if (raw is String) return int.tryParse(raw);
+    return null;
+  }
+
+  static bool isBlockedPath(
+    String rawPath, {
+    Object? data,
+    Map<String, dynamic>? queryParameters,
+  }) =>
+      matchBlockedRule(
+        rawPath,
+        data: data,
+        queryParameters: queryParameters,
+      ) !=
+      null;
 
   /// 生成供「关于」页展示的只读保护说明文案（与生效规则保持同步）
   static String buildProtectionSummary() {
@@ -214,18 +258,19 @@ abstract final class ReadOnlyPolicy {
       '观看视频/直播/番剧',
       '搜索与历史',
       '稍后再看与收藏',
+      if (allowFollow) '关注/取关/特别关注与分组',
       '本地屏蔽',
       if (allowLikeAndCoin) '点赞/点踩/三连/投币',
       if (allowVote) '参与投票',
       if (allowReadOnlyWhisper) '只读查看私信与动态',
     ];
-    final blockedLabels = ruleGroups
-        .where((g) => g.enabled)
-        .map((g) => '• ${g.label}')
-        .join('\n');
+    final blockedLabels = <String>[
+      ...ruleGroups.where((g) => g.enabled).map((g) => '• ${g.label}'),
+      '• ${relationBlockRule.label}',
+      if (!allowUpstreamUpdateCheck) '• 上游官方自动更新提示',
+    ].join('\n');
     return '策略版本：$policyVersion\n\n'
         '已保留：${retained.join('、')}。\n\n'
-        '已移除并拦截：\n$blockedLabels\n'
-        '${allowUpstreamUpdateCheck ? '' : '• 上游官方自动更新提示'}';
+        '已移除并拦截：\n$blockedLabels';
   }
 }

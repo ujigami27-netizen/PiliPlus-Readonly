@@ -459,6 +459,69 @@ class UserInfoCard extends StatelessWidget {
             .skip(1)
             .toList(),
       ),
+      Row(
+        spacing: 10,
+        mainAxisSize: .min,
+        children: [
+          // 只读版：保留关注/取关按钮，不展示发私信按钮
+          Expanded(
+            child: FilledButton.tonal(
+              onPressed: !isOwner && relation == -1 ? null : onFollow,
+              style: ButtonStyle(
+                padding: const WidgetStatePropertyAll(.zero),
+                backgroundColor: relation != 0
+                    ? WidgetStatePropertyAll(colorScheme.onInverseSurface)
+                    : null,
+                tapTargetSize: .padded,
+                visualDensity: const VisualDensity(vertical: -1.8),
+              ),
+              child: Text.rich(
+                style: relation != 0
+                    ? TextStyle(color: colorScheme.outline)
+                    : null,
+                TextSpan(
+                  children: [
+                    if (relation == -1) ...[
+                      WidgetSpan(
+                        alignment: .middle,
+                        child: Icon(
+                          Icons.block,
+                          size: 16,
+                          color: colorScheme.outline,
+                        ),
+                      ),
+                      const TextSpan(text: ' '),
+                    ] else if (relation != 0 && relation != 128) ...[
+                      WidgetSpan(
+                        alignment: .middle,
+                        child: Icon(
+                          Icons.sort,
+                          size: 16,
+                          color: colorScheme.outline,
+                        ),
+                      ),
+                      const TextSpan(text: ' '),
+                    ],
+                    TextSpan(
+                      text: isOwner
+                          ? '编辑资料'
+                          : switch (relation) {
+                              0 || -1 => '关注',
+                              1 => '悄悄关注',
+                              2 => '已关注',
+                              4 || 6 => '已互关',
+                              128 => '移除黑名单',
+                              -10 => '特别关注',
+                              _ => relation.toString(),
+                            },
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     ],
   );
 
