@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:PiliPlus/common/readonly_policy.dart';
 import 'package:PiliPlus/common/assets.dart';
 import 'package:PiliPlus/common/style.dart';
 import 'package:PiliPlus/common/widgets/custom_icon.dart';
@@ -316,9 +317,10 @@ class AuthorPanel extends StatelessWidget {
                 leading: const Icon(Icons.save_alt, size: 19),
                 title: Text('保存动态', style: theme.textTheme.titleSmall!),
               ),
-              ListTile(
-                title: Text(
-                  '分享动态',
+              if (!ReadOnlyPolicy.isPeaceMode)
+                ListTile(
+                  title: Text(
+                    '分享动态',
                   style: theme.textTheme.titleSmall,
                 ),
                 leading: const Icon(Icons.share_outlined, size: 19),
@@ -330,7 +332,8 @@ class AuthorPanel extends StatelessWidget {
                 },
                 minLeadingWidth: 0,
               ),
-              if (BiliUtils.isDynOrArticle(commentType) &&
+              if (!ReadOnlyPolicy.isPeaceMode &&
+                  BiliUtils.isDynOrArticle(commentType) &&
                   item.modules.moduleDynamic?.major?.blocked == null)
                 ListTile(
                   title: Text('分享至消息', style: theme.textTheme.titleSmall),
@@ -404,7 +407,7 @@ class AuthorPanel extends StatelessWidget {
                   leading: const Icon(CustomIcons.shield_published, size: 19),
                   title: Text('检查动态', style: theme.textTheme.titleSmall!),
                 ),
-                if (onSetTop != null)
+                if (!ReadOnlyPolicy.isPeaceMode && onSetTop != null)
                   ListTile(
                     onTap: () {
                       Get.back();
@@ -417,7 +420,7 @@ class AuthorPanel extends StatelessWidget {
                       style: theme.textTheme.titleSmall!,
                     ),
                   ),
-                if (onSetReplySubject != null)
+                if (!ReadOnlyPolicy.isPeaceMode && onSetReplySubject != null)
                   ListTile(
                     onTap: () async {
                       Get.back();
@@ -485,7 +488,7 @@ class AuthorPanel extends StatelessWidget {
                       style: theme.textTheme.titleSmall!,
                     ),
                   ),
-                if (onSetPubSetting != null)
+                if (!ReadOnlyPolicy.isPeaceMode && onSetPubSetting != null)
                   ListTile(
                     onTap: () {
                       Get.back();
@@ -535,7 +538,7 @@ class AuthorPanel extends StatelessWidget {
                     leading: const Icon(Icons.visibility, size: 19),
                     title: Text('可见范围', style: theme.textTheme.titleSmall!),
                   ),
-                if (onEdit != null)
+                if (!ReadOnlyPolicy.isPeaceMode && onEdit != null)
                   ListTile(
                     onTap: () {
                       Get.back();
@@ -545,7 +548,7 @@ class AuthorPanel extends StatelessWidget {
                     leading: const Icon(Icons.edit_note, size: 19),
                     title: Text('编辑动态', style: theme.textTheme.titleSmall!),
                   ),
-                if (onRemove != null)
+                if (!ReadOnlyPolicy.isPeaceMode && onRemove != null)
                   ListTile(
                     onTap: () {
                       Get.back();

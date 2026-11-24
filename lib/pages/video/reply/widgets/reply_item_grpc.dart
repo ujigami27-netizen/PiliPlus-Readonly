@@ -1407,7 +1407,7 @@ class ReplyItemGrpc extends StatelessWidget {
               style: TextStyle(fontSize: 14, color: errorColor),
             ),
           )
-        else
+        else if (!ReadOnlyPolicy.isPeaceMode)
           ListTile(
             onTap: () {
               Get.back();
@@ -1443,7 +1443,10 @@ class ReplyItemGrpc extends StatelessWidget {
             leading: Icon(Icons.error_outline, color: errorColor, size: 19),
             title: Text('举报', style: style.copyWith(color: errorColor)),
           ),
-        if (replyLevel == 1 && !isSubReply && ownerMid == upMid)
+        if (!ReadOnlyPolicy.isPeaceMode &&
+            replyLevel == 1 &&
+            !isSubReply &&
+            ownerMid == upMid)
           ListTile(
             onTap: () {
               Get.back();

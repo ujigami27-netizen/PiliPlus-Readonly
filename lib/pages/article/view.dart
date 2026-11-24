@@ -515,10 +515,11 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
               padding: .only(bottom: padding.bottom),
               child: Row(
                 children: [
-                  Expanded(
-                    child: Builder(
-                      builder: (btnContext) {
-                        final forward = stats.forward;
+                  if (!ReadOnlyPolicy.isPeaceMode)
+                    Expanded(
+                      child: Builder(
+                        builder: (btnContext) {
+                          final forward = stats.forward;
                         return textIconButton(
                           text: '转发',
                           icon: FontAwesomeIcons.shareFromSquare,
