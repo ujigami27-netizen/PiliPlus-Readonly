@@ -2,10 +2,24 @@ name: Build ReadOnly APK
 
 on:
   workflow_dispatch:
+    inputs:
+      publish_release:
+        description: '是否自动发布到 GitHub Releases'
+        required: false
+        type: boolean
+        default: true
+      release_tag:
+        description: '自定义 Release 标签（留空则自动按版本与提交号生成）'
+        required: false
+        type: string
+        default: ''
   push:
     branches:
       - readonly
       - main
+
+permissions:
+  contents: write
 
 jobs:
   apk:
@@ -50,6 +64,10 @@ jobs:
       - name: Analyze
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
 
+      # 只读策略与拦截器回归测试：确保写接口不漏拦、保留接口不误拦
+      - name: Test ReadOnly Policy & Interceptor
+        run: flutter test test/readonly_interceptor_test.dart
+
       # 可选：配置了签名 secret 就用固定签名，否则回退 debug 签名
       - name: Write signing key
         run: |
@@ -72,9 +90,53 @@ jobs:
             --dart-define-from-file=pili_release.json \
             --no-pub
 
+      - name: Prepare Release Metadata
+        id: meta
+        run: |
+          SHORT_SHA="${GITHUB_SHA::7}"
+          PUB_VER=$(grep -E '^version:' pubspec.yaml | awk '{print $2}')
+          BASE_VER="${PUB_VER%%+*}"
+          BASE_VER="${BASE_VER%%-*}"
+          CUSTOM_TAG="${{ github.event.inputs.release_tag }}"
+          if [ -n "$CUSTOM_TAG" ]; then
+            TAG="$CUSTOM_TAG"
+          else
+            TAG="readonly-v${BASE_VER}-${SHORT_SHA}"
+          fi
+          APK_NAME="PiliPlus-ReadOnly-arm64-${SHORT_SHA}.apk"
+          cp build/app/outputs/flutter-apk/app-release.apk "$APK_NAME"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "apk_name=$APK_NAME" >> "$GITHUB_OUTPUT"
+          echo "pub_ver=$PUB_VER" >> "$GITHUB_OUTPUT"
+          echo "short_sha=$SHORT_SHA" >> "$GITHUB_OUTPUT"
+
       - name: Upload APK
         uses: actions/upload-artifact@v7
         with:
           name: PiliPlus-ReadOnly-arm64
-          path: build/app/outputs/flutter-apk/app-release.apk
+          path: ${{ steps.meta.outputs.apk_name }}
           if-no-files-found: error
+
+      - name: Publish GitHub Release
+        if: github.event_name == 'push' || github.event.inputs.publish_release != 'false'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          APK="${{ steps.meta.outputs.apk_name }}"
+          COMMIT_MSG=$(git log -1 --pretty=%s)
+          NOTES=$(cat <<EOF
+          ### PiliPlus 只读版自动构建
+
+          - **版本**：\`${{ steps.meta.outputs.pub_ver }}\`
+          - **提交**：\`${{ steps.meta.outputs.short_sha }}\` — ${COMMIT_MSG}
+          - **安装说明**：使用仓库固定签名，支持从 \`v1.1-readonly\` 及以上版本直接覆盖安装。
+          EOF
+          )
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK" --clobber
+          else
+            gh release create "$TAG" "$APK" \
+              --title "PiliPlus 只读版 (${TAG})" \
+              --notes "$NOTES"
+          fi

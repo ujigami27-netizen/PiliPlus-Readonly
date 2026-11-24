@@ -1,0 +1,35 @@
+name: Check Upstream PiliPlus Updates
+
+on:
+  workflow_dispatch:
+  schedule:
+    # 每周一 03:00 UTC 检查一次上游是否有新版本
+    - cron: '0 3 * * 1'
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Compare with Upstream Release
+        run: |
+          UPSTREAM_REPO=$(python3 -c "import json; print(json.load(open('readonly.config.json'))['upstream']['repo'])")
+          BASE_REL=$(python3 -c "import json; print(json.load(open('readonly.config.json'))['upstream']['baseRelease'])")
+          LATEST_TAG=$(curl -sS "https://api.github.com/repos/${UPSTREAM_REPO}/releases/latest" \
+            | python3 -c "import sys,json; print(json.load(sys.stdin).get('tag_name','unknown'))")
+          echo "Upstream repo: ${UPSTREAM_REPO}"
+          echo "Current base release: ${BASE_REL}"
+          echo "Latest upstream release: ${LATEST_TAG}"
+          {
+            echo "## 上游 PiliPlus 版本检查"
+            echo "- **上游仓库**：\`${UPSTREAM_REPO}\`"
+            echo "- **当前只读版基线**：\`${BASE_REL}\`"
+            echo "- **上游最新版本**：\`${LATEST_TAG}\`"
+            if [ "$LATEST_TAG" != "$BASE_REL" ] && [ "$LATEST_TAG" != "v${BASE_REL}" ]; then
+              echo "- **状态**：检测到上游有新版本，可参考 \`docs/上游同步指南.md\` 并运行 \`./scripts/sync_upstream.sh\` 评估合并。"
+            else
+              echo "- **状态**：当前已与上游最新版本对齐。"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

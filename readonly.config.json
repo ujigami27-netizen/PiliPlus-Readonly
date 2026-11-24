@@ -1,0 +1,15 @@
+{
+  "appName": "PiliPlus 只读版",
+  "policyVersion": "v4.2",
+  "upstream": {
+    "repo": "bggRGjQaUbCoE/PiliPlus",
+    "branch": "main",
+    "baseRelease": "2.2.1",
+    "baseCommit": "217fb54f51f6764176319bbdedab2a7522d75401"
+  },
+  "readonlyBranch": "readonly",
+  "build": {
+    "targetPlatform": "android-arm64",
+    "apkArtifactName": "PiliPlus-ReadOnly-arm64"
+  }
+}

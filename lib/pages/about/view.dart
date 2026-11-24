@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:PiliPlus/build_config.dart';
 import 'package:PiliPlus/common/assets.dart';
 import 'package:PiliPlus/common/constants.dart';
+import 'package:PiliPlus/common/readonly_policy.dart';
 import 'package:PiliPlus/common/style.dart';
 import 'package:PiliPlus/common/widgets/dialog/dialog.dart';
 import 'package:PiliPlus/common/widgets/dialog/export_import.dart';
@@ -154,9 +155,8 @@ class _AboutPageState extends State<AboutPage> {
               context: context,
               builder: (context) => AlertDialog(
                 title: const Text('只读保护说明'),
-                content: const Text(
-                  '已保留：观看视频/直播/番剧、搜索、点赞/点踩、三连、投币、收藏、投票、稍后再看、历史记录、本地屏蔽、只读查看私信与动态。\n\n'
-                  '已移除并拦截：发表/删除/置顶评论、发弹幕与撤回、发送/撤回私信、关注/特别关注/拉黑、系统分享与转发动态、发布/编辑/删除动态、各类举报（含网页举报）及上游自动更新。',
+                content: SingleChildScrollView(
+                  child: Text(ReadOnlyPolicy.buildProtectionSummary()),
                 ),
                 actions: [
                   TextButton(
