@@ -289,13 +289,7 @@ class _DynTopicPageState extends State<DynTopicPage>
           ),
         ),
         actions: [
-          IconButton(
-            onPressed: () => ShareUtils.shareText(
-              '${_controller.topicName} https://m.bilibili.com/topic-detail?topic_id=${_controller.topicId}',
-            ),
-            // https://www.bilibili.com/v/topic/detail?topic_id=${_controller.topicId}
-            icon: const Icon(MdiIcons.share),
-          ),
+          // 只读版：移除话题分享与举报入口，仅保留收藏
           PopupMenuButton(
             itemBuilder: (context) {
               return [
@@ -304,18 +298,6 @@ class _DynTopicPageState extends State<DynTopicPage>
                   child: Text(
                     '${_controller.isFav.value ? '取消' : ''}收藏',
                   ),
-                ),
-                PopupMenuItem(
-                  child: const Text('举报'),
-                  onTap: () {
-                    if (!_controller.isLogin) {
-                      SmartDialog.showToast('账号未登录');
-                      return;
-                    }
-                    PageUtils.inAppWebview(
-                      '${HttpString.baseUrl}/h5/topic-active/topic-report?topic_id=${_controller.topicId}&topic_name=${_controller.topicName}&${ThemeUtils.themeUrl(colorScheme.isDark)}',
-                    );
-                  },
                 ),
               ];
             },

@@ -2321,31 +2321,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
                 ),
                 onTap: () => Utils.copyText(item.content.text),
               ),
-              if (item.content.selfSend)
-                _dmActionItem(
-                  const Icon(
-                    size: 20,
-                    CustomIcons.player_dm_tip_recall,
-                    color: Colors.white,
-                  ),
-                  onTap: () => HeaderControl.deleteDanmaku(
-                    extra.id,
-                    plPlayerController.cid!,
-                  ),
-                )
-              else
-                _dmActionItem(
-                  const Icon(
-                    size: 20,
-                    CustomIcons.player_dm_tip_back,
-                    color: Colors.white,
-                  ),
-                  onTap: () => HeaderControl.reportDanmaku(
-                    context,
-                    extra: extra,
-                    ctr: plPlayerController,
-                  ),
-                ),
+              // 只读版：移除弹幕撤回与举报入口
               if (seekOffset != null)
                 _dmActionItem(
                   const Icon(
@@ -2374,21 +2350,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
                 ),
                 onTap: () => Utils.copyText(item.content.text),
               ),
-              _dmActionItem(
-                const Icon(
-                  size: 20,
-                  CustomIcons.player_dm_tip_back,
-                  color: Colors.white,
-                ),
-                onTap: () => HeaderControl.reportLiveDanmaku(
-                  context,
-                  roomId: (widget.bottomControl as live_bottom.BottomControl)
-                      .liveRoomCtr
-                      .roomId,
-                  msg: item.content.text,
-                  extra: extra,
-                ),
-              ),
+              // 只读版：移除直播弹幕举报入口
             ],
           },
         ),

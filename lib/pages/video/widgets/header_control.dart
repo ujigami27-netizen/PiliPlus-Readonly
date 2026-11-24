@@ -13,6 +13,7 @@ import 'package:PiliPlus/http/danmaku.dart';
 import 'package:PiliPlus/http/danmaku_block.dart';
 import 'package:PiliPlus/http/live.dart';
 import 'package:PiliPlus/http/loading_state.dart';
+import 'package:PiliPlus/http/readonly_interceptor.dart';
 import 'package:PiliPlus/http/video.dart';
 import 'package:PiliPlus/models/common/super_resolution_type.dart';
 import 'package:PiliPlus/models/common/video/base_quality.dart';
@@ -227,51 +228,16 @@ class HeaderControl extends StatefulWidget {
   }
 
   static Future<bool> deleteDanmaku(int id, int cid) async {
-    final res = await DanmakuHttp.danmakuRecall(
-      cid: cid,
-      id: id,
-    );
-    if (res.isSuccess) {
-      SmartDialog.showToast('删除成功');
-      return true;
-    } else {
-      res.toast();
-      return false;
-    }
+    SmartDialog.showToast(ReadOnlyInterceptor.message);
+    return false;
   }
 
   static Future<void> reportDanmaku(
     BuildContext context, {
     required VideoDanmaku extra,
     required PlPlayerController ctr,
-  }) {
-    if (Accounts.main.isLogin) {
-      return autoWrapReportDialog(
-        context,
-        mid: () => int.parse(extra.mid),
-        ReportOptions.danmakuReport,
-        withContent: ReportOptions.danmakuReportCheck,
-        contentRequired: ReportOptions.danmakuReportCheck,
-        (reasonType, reasonDesc, banUid) {
-          if (banUid) {
-            final filter = ctr.filters;
-            if (filter.dmUid.add(extra.mid)) {
-              filter.count++;
-              GStorage.localCache.put(LocalCacheKey.danmakuFilterRules, filter);
-            }
-            DanmakuFilterHttp.danmakuFilterAdd(filter: extra.mid, type: 2);
-          }
-          return DanmakuHttp.danmakuReport(
-            reason: reasonType,
-            cid: ctr.cid!,
-            id: extra.id,
-            content: reasonDesc,
-          );
-        },
-      );
-    } else {
-      return SmartDialog.showToast('请先登录');
-    }
+  }) async {
+    SmartDialog.showToast(ReadOnlyInterceptor.message);
   }
 
   static Future<void> reportLiveDanmaku(
@@ -279,44 +245,8 @@ class HeaderControl extends StatefulWidget {
     required int roomId,
     required String msg,
     required LiveDanmaku extra,
-  }) {
-    if (Accounts.main.isLogin) {
-      return autoWrapReportDialog(
-        context,
-        ReportOptions.liveDanmakuReport,
-        withContent: ReportOptions.liveDanmakuReportCheck,
-        contentRequired: ReportOptions.liveDanmakuReportCheck,
-        (reasonType, reasonDesc, banUid) {
-          // if (banUid) {
-          //   final filter = ctr.filters;
-          //   if (filter.dmUid.add(extra.mid)) {
-          //     filter.count++;
-          //     GStorage.localCache.put(
-          //       LocalCacheKey.danmakuFilterRules,
-          //       filter,
-          //     );
-          //   }
-          //   DanmakuFilterHttp.danmakuFilterAdd(
-          //     filter: extra.mid,
-          //     type: 2,
-          //   );
-          // }
-          return LiveHttp.liveDmReport(
-            roomId: roomId,
-            mid: extra.mid,
-            msg: msg,
-            reason: ReportOptions.liveDanmakuReport['']![reasonType]!,
-            reasonId: reasonType,
-            dmType: extra.dmType,
-            idStr: extra.id,
-            ts: extra.ts,
-            sign: extra.ct,
-          );
-        },
-      );
-    } else {
-      return SmartDialog.showToast('请先登录');
-    }
+  }) async {
+    SmartDialog.showToast(ReadOnlyInterceptor.message);
   }
 }
 
@@ -1568,23 +1498,7 @@ class HeaderControlState extends State<HeaderControl>
                   ],
                 ),
               ),
-              if (item.content.selfSend)
-                iconButton(
-                  onPressed: () => HeaderControl.deleteDanmaku(
-                    extra.id,
-                    plPlayerController.cid!,
-                  ).then((_) => item.expired = true),
-                  icon: const Icon(CustomIcons.player_dm_tip_recall),
-                )
-              else
-                iconButton(
-                  onPressed: () => HeaderControl.reportDanmaku(
-                    context,
-                    extra: extra,
-                    ctr: plPlayerController,
-                  ),
-                  icon: const Icon(CustomIcons.player_dm_tip_back),
-                ),
+              // 只读版：移除弹幕列表中的撤回与举报按钮
             ],
           ),
         );

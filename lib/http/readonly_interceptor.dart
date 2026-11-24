@@ -26,6 +26,7 @@ class ReadOnlyInterceptor extends Interceptor {
     '/x/v2/reply/del',
     '/x/v2/reply/report',
     '/x/v2/reply/top',
+    '/x/v2/reply/subject/modify',
     // ---- 弹幕：发送 / 撤回 / 举报 ----
     // 弹幕点赞（/x/v2/dm/thumbup/add）保留
     '/x/v2/dm/post',
@@ -55,9 +56,11 @@ class ReadOnlyInterceptor extends Interceptor {
     '/dynamic_svr/v1/dynamic_svr/create',
     '/x/dynamic/feed/draw/upload_bfs',
     '/x/dynamic/feed/dynamic_report/add',
-    // ---- 番剧短评：发表 ----
+    // ---- 番剧短评：发表 / 编辑 / 删除 ----
     // 番剧短评的点赞 / 点踩、番剧三连保留
     '/pgc/review/short/post',
+    '/pgc/review/short/modify',
+    '/pgc/review/short/del',
     // ---- 投票：只允许投票本身，不允许发起 / 修改 ----
     '/x/vote/create',
     '/x/vote/update',
@@ -68,7 +71,8 @@ class ReadOnlyInterceptor extends Interceptor {
 
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
-    final path = options.path;
+    final rawPath = options.path;
+    final path = Uri.tryParse(rawPath)?.path ?? rawPath.split('?').first;
     for (final p in blockedPaths) {
       if (path.contains(p)) {
         options.extra[extraKey] = true;

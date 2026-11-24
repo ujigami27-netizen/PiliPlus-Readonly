@@ -23,29 +23,6 @@ class FollowItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = ColorScheme.of(context);
-    Widget? followBtn;
-    if (isOwner) {
-      final isFollow = item.attribute != -1;
-      followBtn = FilledButton.tonal(
-        onPressed: () => RequestUtils.actionRelationMod(
-          context: context,
-          mid: item.mid,
-          isFollow: isFollow,
-          afterMod: afterMod,
-        ),
-        style: FilledButton.styleFrom(
-          visualDensity: .compact,
-          tapTargetSize: .shrinkWrap,
-          padding: const .symmetric(horizontal: 15),
-          foregroundColor: isFollow ? colorScheme.outline : null,
-          backgroundColor: isFollow ? colorScheme.onInverseSurface : null,
-        ),
-        child: Text(
-          '${isFollow ? '已' : ''}关注',
-          style: const TextStyle(fontSize: 12),
-        ),
-      );
-    }
     return Material(
       type: .transparency,
       child: InkWell(
@@ -99,7 +76,7 @@ class FollowItem extends StatelessWidget {
                   ],
                 ),
               ),
-              ?followBtn,
+              // 只读版：移除关注/取关按钮
             ],
           ),
         ),

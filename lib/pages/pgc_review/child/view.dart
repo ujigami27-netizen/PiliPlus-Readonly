@@ -128,61 +128,6 @@ class _PgcReviewChildPageState extends State<PgcReviewChildPage>
 
   Widget _itemWidget(ThemeData theme, int index, PgcReviewItemModel item) {
     final author = item.author!;
-    void showMore() => showDialog(
-      context: context,
-      builder: (context) => SimpleDialog(
-        clipBehavior: Clip.hardEdge,
-        contentPadding: const EdgeInsets.symmetric(vertical: 12),
-        children: [
-          if (author.mid == Accounts.main.mid) ...[
-            DialogOption(
-              child: const Text('编辑', style: TextStyle(fontSize: 14)),
-              onPressed: () {
-                Get.back();
-                showModalBottomSheet(
-                  context: context,
-                  useSafeArea: true,
-                  isScrollControlled: true,
-                  builder: (context) {
-                    return PgcReviewPostPanel(
-                      name: widget.name,
-                      mediaId: widget.mediaId,
-                      reviewId: item.reviewId,
-                      content: item.content,
-                      score: item.score,
-                    );
-                  },
-                );
-              },
-            ),
-            DialogOption(
-              child: const Text('删除', style: TextStyle(fontSize: 14)),
-              onPressed: () {
-                Get.back();
-                showConfirmDialog(
-                  context: context,
-                  title: const Text('删除短评，同时删除评分？'),
-                  onConfirm: () => _controller.onDel(index, item.reviewId!),
-                );
-              },
-            ),
-          ],
-          DialogOption(
-            child: const Text('举报', style: TextStyle(fontSize: 14)),
-            onPressed: () => Get
-              ..back()
-              ..toNamed(
-                '/webview',
-                parameters: {
-                  'url':
-                      'https://www.bilibili.com/appeal/?reviewId=${item.reviewId}&type=shortComment&mediaId=${widget.mediaId}',
-                },
-              ),
-          ),
-        ],
-      ),
-    );
-
     return Material(
       type: MaterialType.transparency,
       child: InkWell(
@@ -192,10 +137,9 @@ class _PgcReviewChildPageState extends State<PgcReviewChildPage>
                 type: .read,
               )
             : null,
-        onLongPress: !isLongReview ? showMore : null,
-        onSecondaryTap: !isLongReview && !PlatformUtils.isMobile
-            ? showMore
-            : null,
+        // 只读版：移除短评编辑、删除与 WebView 举报菜单
+        onLongPress: null,
+        onSecondaryTap: null,
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Column(
