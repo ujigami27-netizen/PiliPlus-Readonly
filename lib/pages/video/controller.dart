@@ -15,6 +15,7 @@ import 'package:PiliPlus/http/browser_ua.dart';
 import 'package:PiliPlus/http/fav.dart';
 import 'package:PiliPlus/http/init.dart';
 import 'package:PiliPlus/http/loading_state.dart';
+import 'package:PiliPlus/http/readonly_interceptor.dart';
 import 'package:PiliPlus/http/user.dart';
 import 'package:PiliPlus/http/video.dart';
 import 'package:PiliPlus/models/common/account_type.dart';
@@ -645,7 +646,7 @@ class VideoDetailController extends GetxController
 
   /// 只读版：发送弹幕已移除
   Future<void> showShootDanmakuSheet() async {
-    SmartDialog.showToast('只读版已移除发弹幕功能');
+    SmartDialog.showToast(ReadOnlyInterceptor.message);
   }
 
   VideoItem findVideoByQa(int qa, {bool setCodecs = false}) {

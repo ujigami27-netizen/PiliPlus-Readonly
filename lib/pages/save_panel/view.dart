@@ -595,14 +595,7 @@ class _SavePanelState extends State<SavePanel> {
                       showBottom = !showBottom;
                     }),
                   ),
-                  if (PlatformUtils.isMobile)
-                    iconButton(
-                      size: 42,
-                      tooltip: '分享',
-                      context: context,
-                      icon: const Icon(Icons.share),
-                      onPressed: () => _onSaveOrSharePic(true),
-                    ),
+                  // 只读版：移除分享按钮，保留本地保存图片
                   iconButton(
                     size: 42,
                     tooltip: '保存',

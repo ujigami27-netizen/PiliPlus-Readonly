@@ -16,8 +16,12 @@ import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 
 abstract final class Update {
-  // 检查更新
+  // 检查更新（只读版不检查上游 Release，避免误装非只读版或签名冲突）
   static Future<void> checkUpdate([bool isAuto = true]) async {
+    if (!isAuto) {
+      SmartDialog.showToast('当前为 PiliPlus 只读版，请通过私有仓库 Actions 获取更新');
+    }
+    return;
     if (kDebugMode) return;
     SmartDialog.dismiss();
     try {

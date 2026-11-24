@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show debugPrint, kDebugMode;
 
 /// 只读版：拦截一切「向外输出」的请求。
 ///
@@ -32,8 +33,10 @@ class ReadOnlyInterceptor extends Interceptor {
     '/x/v2/dm/post',
     '/x/dm/recall',
     '/x/dm/report/add',
-    // ---- 关注 / 拉黑 ----
+    // ---- 关注 / 拉黑 / 特别关注 ----
     '/x/relation/modify',
+    '/x/relation/tag/special/add',
+    '/x/relation/tag/special/del',
     // ---- 私信：发送与举报 ----
     '/web_im/v1/web_im/send_msg',
     'ImInterface/SendMsg',
@@ -69,28 +72,40 @@ class ReadOnlyInterceptor extends Interceptor {
     '/x/new-reserve/up/reserve/update',
   ];
 
+  /// 判断给定路径是否命中只读拦截规则（自动剥离 query 参数）
+  static bool isBlockedPath(String rawPath) {
+    final normalized = Uri.tryParse(rawPath)?.path ?? rawPath.split('?').first;
+    for (final p in blockedPaths) {
+      if (normalized.contains(p)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
-    final rawPath = options.path;
-    final path = Uri.tryParse(rawPath)?.path ?? rawPath.split('?').first;
-    for (final p in blockedPaths) {
-      if (path.contains(p)) {
-        options.extra[extraKey] = true;
-        handler.reject(
-          DioException(
-            requestOptions: options,
-            type: DioExceptionType.badResponse,
-            message: message,
-            error: message,
-            response: Response(
-              requestOptions: options,
-              statusCode: 403,
-              data: {'code': -403, 'message': message},
-            ),
-          ),
+    if (isBlockedPath(options.path) || isBlockedPath(options.uri.path)) {
+      if (kDebugMode) {
+        debugPrint(
+          '[ReadOnlyInterceptor] Blocked ${options.method} ${options.uri}',
         );
-        return;
       }
+      options.extra[extraKey] = true;
+      handler.reject(
+        DioException(
+          requestOptions: options,
+          type: DioExceptionType.badResponse,
+          message: message,
+          error: message,
+          response: Response(
+            requestOptions: options,
+            statusCode: 403,
+            data: {'code': -403, 'message': message},
+          ),
+        ),
+      );
+      return;
     }
     handler.next(options);
   }

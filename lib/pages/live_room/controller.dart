@@ -7,6 +7,7 @@ import 'package:PiliPlus/common/widgets/dialog/report.dart';
 import 'package:PiliPlus/common/widgets/flutter/text_field/controller.dart';
 import 'package:PiliPlus/http/constants.dart';
 import 'package:PiliPlus/http/live.dart';
+import 'package:PiliPlus/http/readonly_interceptor.dart';
 import 'package:PiliPlus/http/loading_state.dart';
 import 'package:PiliPlus/http/video.dart';
 import 'package:PiliPlus/models/common/super_chat_type.dart';
@@ -305,44 +306,15 @@ class LiveRoomController extends GetxController
   }
 
   void onSendDanmaku([bool fromEmote = false]) {
-    // 只读版：直播间发言已移除
-    SmartDialog.showToast('只读版已移除直播间发言');
+    SmartDialog.showToast(ReadOnlyInterceptor.message);
   }
 
   void onAtUser(DanmakuMsg item) {
-    savedDanmaku = [
-      RichTextItem.fromStart(
-        '@${item.name} ',
-        rawText: item.extra.mid.toString(),
-        type: .at,
-        id: item.extra.id.toString(),
-      ),
-    ];
-    onSendDanmaku();
+    SmartDialog.showToast(ReadOnlyInterceptor.message);
   }
 
   void reportSC(SuperChatItem item) {
-    if (!isMainLogin) {
-      toastNotLogin();
-      return;
-    }
-    autoWrapReportDialog(
-      Get.context!,
-      ReportOptions.liveDanmakuReport,
-      withContent: ReportOptions.liveDanmakuReportCheck,
-      contentRequired: ReportOptions.liveDanmakuReportCheck,
-      (reasonType, reasonDesc, banUid) {
-        return LiveHttp.superChatReport(
-          id: item.id,
-          roomId: roomId,
-          uid: item.uid,
-          msg: item.message,
-          reason: ReportOptions.liveDanmakuReport['']![reasonType]!,
-          ts: item.ts,
-          token: item.token,
-        );
-      },
-    );
+    SmartDialog.showToast(ReadOnlyInterceptor.message);
   }
 
   void toggleDanmaku() {

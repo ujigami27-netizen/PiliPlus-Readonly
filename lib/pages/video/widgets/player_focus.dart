@@ -291,11 +291,7 @@ class PlayerFocus extends StatelessWidget {
             introController?.viewLater();
             return true;
 
-          case LogicalKeyboardKey.keyG:
-            if (introController case final UgcIntroController ugcCtr) {
-              ugcCtr.actionRelationMod(context);
-            }
-            return true;
+          // 只读版：移除 G 键快捷关注 UP 主
 
           case LogicalKeyboardKey.bracketLeft:
             if (introController case final introController?) {

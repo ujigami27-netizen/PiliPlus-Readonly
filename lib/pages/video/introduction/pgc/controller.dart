@@ -170,58 +170,7 @@ class PgcIntroController extends CommonIntroController {
               PiliAndroidHelper.openUrl(videoUrl);
             },
           ),
-          if (PlatformUtils.isMobile)
-            DialogOption(
-              child: const Text('分享视频', style: TextStyle(fontSize: 14)),
-              onPressed: () {
-                final item = findEpisode(cid.value);
-                Get.back();
-                ShareUtils.shareText(
-                  '${pgcItem.title} ${item.showTitle}'
-                  ' - $videoUrl',
-                );
-              },
-            ),
-          if (isLogin)
-            DialogOption(
-              child: const Text('分享至动态', style: TextStyle(fontSize: 14)),
-              onPressed: () {
-                Get.back();
-                final item = findEpisode(cid.value);
-                showModalBottomSheet(
-                  context: context,
-                  isScrollControlled: true,
-                  useSafeArea: true,
-                  builder: (context) => RepostPanel(
-                    rid: epId,
-                    /*
-                    1：番剧 // 4097
-                    2：电影 // 4098
-                    3：纪录片 // 4101
-                    4：国创 // 4100
-                    5：电视剧 // 4099
-                    6：漫画
-                    7：综艺 // 4099
-                  */
-                    dynType: switch (pgcItem.type) {
-                      1 => 4097,
-                      2 => 4098,
-                      3 => 4101,
-                      4 => 4100,
-                      5 || 7 => 4099,
-                      _ => -1,
-                    },
-                    pic: pgcItem.cover,
-                    title: '${pgcItem.title}\n${item.showTitle}',
-                    uname: '',
-                    replyInfo: (
-                      oid: videoDetailCtr.aid,
-                      replyType: videoDetailCtr.videoType.replyType,
-                    ),
-                  ),
-                );
-              },
-            ),
+          // 只读版：仅保留复制链接与其它 App 打开，移除分享视频与分享至动态
         ],
       ),
     );

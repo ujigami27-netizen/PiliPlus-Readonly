@@ -115,7 +115,7 @@ class _AboutPageState extends State<AboutPage> {
           ),
           ListTile(
             title: Text(
-              Constants.appName,
+              '${Constants.appName} 只读版',
               textAlign: TextAlign.center,
               style: theme.textTheme.titleMedium!.copyWith(height: 2),
             ),
@@ -123,13 +123,14 @@ class _AboutPageState extends State<AboutPage> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
-                  '使用Flutter开发的B站第三方客户端',
+                  '专注浏览体验的 B 站只读客户端分支',
                   style: TextStyle(color: outline),
-                  semanticsLabel: '与你一起，发现不一样的世界',
+                  semanticsLabel: '专注浏览体验的 B 站只读客户端分支',
                 ),
+                const SizedBox(width: 4),
                 const Icon(
-                  Icons.accessibility_new,
-                  semanticLabel: "无障碍适配",
+                  Icons.shield_outlined,
+                  semanticLabel: "只读保护已启用",
                   size: 18,
                 ),
               ],
@@ -144,9 +145,33 @@ class _AboutPageState extends State<AboutPage> {
             title: const Text('当前版本'),
             leading: const Icon(Icons.commit_outlined),
             trailing: Text(
-              currentVersion,
+              '$currentVersion (ReadOnly)',
               style: subTitleStyle,
             ),
+          ),
+          ListTile(
+            onTap: () => showDialog(
+              context: context,
+              builder: (context) => AlertDialog(
+                title: const Text('只读保护说明'),
+                content: const Text(
+                  '已保留：观看视频/直播/番剧、搜索、点赞/点踩、三连、投币、收藏、投票、稍后再看、历史记录、本地屏蔽、只读查看私信与动态。
+
+'
+                  '已移除并拦截：发表/删除/置顶评论、发弹幕与撤回、发送/撤回私信、关注/特别关注/拉黑、系统分享与转发动态、发布/编辑/删除动态、各类举报（含网页举报）及上游自动更新。',
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: Get.back,
+                    child: const Text('知道了'),
+                  ),
+                ],
+              ),
+            ),
+            leading: const Icon(Icons.verified_user_outlined),
+            title: const Text('只读保护说明'),
+            subtitle: Text('网络拦截器与界面入口双重保护已生效', style: subTitleStyle),
+            trailing: Icon(Icons.arrow_forward, size: 16, color: outline),
           ),
           ListTile(
             title: Text(
