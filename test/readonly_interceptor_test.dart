@@ -156,6 +156,33 @@ void main() {
       ReadOnlyPolicy.allowedPaths.add(customPath);
       expect(ReadOnlyInterceptor.isBlockedPath(customPath), isFalse);
     });
+
+    test('非平和模式限时到期后自动回弹平和模式，重启恢复策略正确写入标记', () {
+      var now = DateTime(2026, 11, 24, 23, 0, 0);
+      ReadOnlyPolicy.nowProvider = () => now;
+
+      ReadOnlyPolicy.setNonPeaceMode(duration: const Duration(minutes: 15));
+      expect(ReadOnlyPolicy.isPeaceMode, isFalse);
+      expect(ReadOnlyInterceptor.isBlockedPath('/x/v2/reply/add'), isFalse);
+      expect(
+        ReadOnlyPolicy.remainingNonPeaceDuration?.inMinutes,
+        equals(15),
+      );
+
+      // 推进 16 分钟后，自动回弹为平和模式并重新拦截
+      now = now.add(const Duration(minutes: 16));
+      expect(ReadOnlyPolicy.isPeaceMode, isTrue);
+      expect(ReadOnlyInterceptor.isBlockedPath('/x/v2/reply/add'), isTrue);
+      expect(ReadOnlyPolicy.remainingNonPeaceDuration, isNull);
+
+      // 测试「重启自动恢复」哨兵值
+      ReadOnlyPolicy.setNonPeaceMode(revertOnRestart: true);
+      expect(ReadOnlyPolicy.isPeaceMode, isFalse);
+      expect(
+        ReadOnlyPolicy.peaceResumeAtMsRx.value,
+        equals(ReadOnlyPolicy.resumeOnRestart),
+      );
+    });
   });
 
   group('ReadOnlyInterceptor Dio 端到端与诊断日志', () {

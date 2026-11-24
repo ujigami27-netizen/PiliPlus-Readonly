@@ -5,10 +5,23 @@ import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// PiliPeace 和平模式设置页（深藏于 设置 → 隐私设置）。
+enum _NonPeaceDurationOption {
+  minutes15('临时 15 分钟（推荐）', Duration(minutes: 15), false),
+  minutes30('临时 30 分钟', Duration(minutes: 30), false),
+  untilRestart('本次运行有效（重启 App 自动恢复平和）', null, true),
+  manual('手动切回（不自动恢复）', null, false);
+
+  const _NonPeaceDurationOption(this.label, this.duration, this.revertOnRestart);
+
+  final String label;
+  final Duration? duration;
+  final bool revertOnRestart;
+}
+
+/// PiliPeace 平和模式设置页（深藏于 设置 → 隐私设置）。
 ///
-/// - 开启和平模式：一键即刻生效；
-/// - 关闭和平模式（解除只读保护）：必须通过明确警告与 10 秒冷静期倒计时确认；
+/// - 切回平和模式：一键即刻生效；
+/// - 切换为非平和模式：必须通过风险警告、选择自动回弹策略并等待 10 秒冷静期倒计时；
 /// - 提供细分能力子开关与本次运行内存拦截诊断日志。
 class PeaceModePage extends StatelessWidget {
   const PeaceModePage({super.key});
@@ -20,14 +33,23 @@ class PeaceModePage extends StatelessWidget {
       return;
     }
 
-    final confirmed = await showDialog<bool>(
+    final chosen = await showDialog<_NonPeaceDurationOption>(
       context: context,
       barrierDismissible: false,
       builder: (_) => const _UnlockCooldownDialog(),
     );
-    if (confirmed == true) {
-      ReadOnlyPolicy.setPeaceMode(false);
-      SmartDialog.showToast('已切换为非平和模式，重新进入页面后将恢复完整入口');
+    if (chosen != null) {
+      ReadOnlyPolicy.setNonPeaceMode(
+        duration: chosen.duration,
+        revertOnRestart: chosen.revertOnRestart,
+      );
+      final suffix = switch (chosen) {
+        _NonPeaceDurationOption.minutes15 => '，15 分钟后将自动恢复平和模式',
+        _NonPeaceDurationOption.minutes30 => '，30 分钟后将自动恢复平和模式',
+        _NonPeaceDurationOption.untilRestart => '，下次重启应用后将自动恢复平和模式',
+        _NonPeaceDurationOption.manual => '，请使用完毕后手动切回',
+      };
+      SmartDialog.showToast('已切换为非平和模式$suffix');
     }
   }
 
@@ -36,6 +58,19 @@ class PeaceModePage extends StatelessWidget {
     final m = dt.minute.toString().padLeft(2, '0');
     final s = dt.second.toString().padLeft(2, '0');
     return '$h:$m:$s';
+  }
+
+  String _nonPeaceStatusText() {
+    final resumeAt = ReadOnlyPolicy.peaceResumeAtMsRx.value;
+    if (resumeAt == ReadOnlyPolicy.resumeOnRestart) {
+      return '当前：非平和模式（下次重启应用后自动恢复平和模式）。';
+    }
+    final remaining = ReadOnlyPolicy.remainingNonPeaceDuration;
+    if (remaining != null) {
+      final mins = (remaining.inSeconds / 60).ceil().clamp(1, 999);
+      return '当前：非平和模式（约 $mins 分钟后自动恢复平和模式）。';
+    }
+    return '当前：非平和模式（完整原版社交输出功能已开放）。';
   }
 
   @override
@@ -48,6 +83,7 @@ class PeaceModePage extends StatelessWidget {
         title: const Text('PiliPeace 平和模式'),
       ),
       body: Obx(() {
+        ReadOnlyPolicy.checkAutoRevert();
         final peaceOn = ReadOnlyPolicy.peaceModeRx.value;
         final logs = ReadOnlyPolicy.blockedLogs;
 
@@ -80,7 +116,7 @@ class PeaceModePage extends StatelessWidget {
                         child: Text(
                           peaceOn
                               ? '当前：平和模式（界面隐藏与底层网络拦截双重保护生效中）'
-                              : '当前：非平和模式（完整原版社交输出功能已开放）',
+                              : _nonPeaceStatusText(),
                           style: theme.textTheme.bodyMedium,
                         ),
                       ),
@@ -236,6 +272,7 @@ class _UnlockCooldownDialog extends StatefulWidget {
 
 class _UnlockCooldownDialogState extends State<_UnlockCooldownDialog> {
   int _remaining = ReadOnlyPolicy.unlockCooldownSeconds;
+  _NonPeaceDurationOption _selected = _NonPeaceDurationOption.minutes15;
   Timer? _timer;
 
   @override
@@ -272,13 +309,56 @@ class _UnlockCooldownDialogState extends State<_UnlockCooldownDialog> {
         size: 32,
       ),
       title: const Text('确认切换为非平和模式？'),
-      content: const Text(
-        '切换为非平和模式后，应用将重新开放发表评论、发送弹幕、发送私信、发布/转发动态、系统分享与举报等全部社交输出功能。\n\n'
-        '为避免一时冲动误关，请先等待冷静期倒计时结束再确认。',
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              '切换为非平和模式后，应用将重新开放发表评论、发送弹幕、发送私信、发布/转发动态、系统分享与举报等全部社交输出功能。',
+            ),
+            const SizedBox(height: 12),
+            Text(
+              '选择自动恢复平和模式的方式：',
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: theme.colorScheme.outline,
+              ),
+            ),
+            const SizedBox(height: 6),
+            for (final option in _NonPeaceDurationOption.values)
+              InkWell(
+                borderRadius: BorderRadius.circular(8),
+                onTap: () => setState(() => _selected = option),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Row(
+                    children: [
+                      Icon(
+                        _selected == option
+                            ? Icons.radio_button_checked
+                            : Icons.radio_button_off,
+                        size: 20,
+                        color: _selected == option
+                            ? theme.colorScheme.primary
+                            : theme.colorScheme.outline,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          option.label,
+                          style: const TextStyle(fontSize: 13.5),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
       actions: [
         TextButton(
-          onPressed: () => Navigator.of(context).pop(false),
+          onPressed: () => Navigator.of(context).pop(null),
           child: const Text('保持平和模式'),
         ),
         FilledButton(
@@ -286,7 +366,8 @@ class _UnlockCooldownDialogState extends State<_UnlockCooldownDialog> {
             backgroundColor: theme.colorScheme.error,
             foregroundColor: theme.colorScheme.onError,
           ),
-          onPressed: canConfirm ? () => Navigator.of(context).pop(true) : null,
+          onPressed:
+              canConfirm ? () => Navigator.of(context).pop(_selected) : null,
           child: Text(
             canConfirm ? '确认切换为非平和模式' : '请冷静思考 (${_remaining}s)',
           ),

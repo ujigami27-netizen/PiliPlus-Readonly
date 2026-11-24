@@ -138,6 +138,7 @@ jobs:
             gh release upload "$TAG" "$APK" --clobber
           else
             gh release create "$TAG" "$APK" \
+              --latest \
               --title "PiliPeace (${TAG})" \
               --notes "$NOTES"
           fi

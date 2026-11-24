@@ -66,7 +66,15 @@ abstract final class ReadOnlyPolicy {
 
   // ---- 运行期可切换的响应式状态（默认安全只读） ----
 
+  /// 可注入时钟，便于单元测试确定性验证限时自动回弹
+  static DateTime Function() nowProvider = DateTime.now;
+
+  /// 非平和模式自动恢复平和的策略：0=手动恢复，-1=下次启动自动恢复，>0=到期时间戳(ms)
+  static const int resumeManual = 0;
+  static const int resumeOnRestart = -1;
+
   static final RxBool peaceModeRx = true.obs;
+  static final RxInt peaceResumeAtMsRx = resumeManual.obs;
   static final RxBool allowFollowRx = true.obs;
   static final RxBool allowLikeAndCoinRx = true.obs;
   static final RxBool allowVoteRx = true.obs;
@@ -83,8 +91,22 @@ abstract final class ReadOnlyPolicy {
   static void initFromStorage() {
     _storageBound = true;
     final box = GStorage.setting;
-    peaceModeRx.value =
+    final savedPeace =
         box.get(SettingBoxKey.peaceModeEnabled, defaultValue: true) as bool;
+    final savedResumeAt =
+        box.get(SettingBoxKey.peaceModeResumeAt, defaultValue: resumeManual)
+            as int;
+    peaceModeRx.value = savedPeace;
+    peaceResumeAtMsRx.value = savedResumeAt;
+
+    // 若设为「重启自动恢复」或定时已到期，启动时自动回到平和模式
+    if (!savedPeace &&
+        (savedResumeAt == resumeOnRestart ||
+            (savedResumeAt > 0 &&
+                nowProvider().millisecondsSinceEpoch >= savedResumeAt))) {
+      setPeaceMode(true);
+    }
+
     allowFollowRx.value =
         box.get(SettingBoxKey.peaceAllowFollow, defaultValue: true) as bool;
     allowLikeAndCoinRx.value =
@@ -97,8 +119,31 @@ abstract final class ReadOnlyPolicy {
             as bool;
   }
 
-  /// 主开关：当前是否处于和平（只读）模式
-  static bool get isPeaceMode => peaceModeRx.value;
+  /// O(1) 检查非平和模式是否已到期，若到期立即自动回弹平和模式
+  static bool checkAutoRevert() {
+    if (peaceModeRx.value) return false;
+    final resumeAt = peaceResumeAtMsRx.value;
+    if (resumeAt > 0 && nowProvider().millisecondsSinceEpoch >= resumeAt) {
+      setPeaceMode(true);
+      return true;
+    }
+    return false;
+  }
+
+  /// 主开关：当前是否处于平和（只读）模式（自动校验限时到期回弹）
+  static bool get isPeaceMode {
+    checkAutoRevert();
+    return peaceModeRx.value;
+  }
+
+  /// 非平和模式下距离自动恢复平和的剩余时间（未设定时返回 null）
+  static Duration? get remainingNonPeaceDuration {
+    if (isPeaceMode) return null;
+    final resumeAt = peaceResumeAtMsRx.value;
+    if (resumeAt <= 0) return null;
+    final diff = resumeAt - nowProvider().millisecondsSinceEpoch;
+    return diff > 0 ? Duration(milliseconds: diff) : Duration.zero;
+  }
 
   /// 兼容旧名
   static bool get isReadOnlyBuild => isPeaceMode;
@@ -117,8 +162,35 @@ abstract final class ReadOnlyPolicy {
 
   static void setPeaceMode(bool value) {
     peaceModeRx.value = value;
+    if (value) {
+      peaceResumeAtMsRx.value = resumeManual;
+    }
     if (_storageBound) {
       GStorage.setting.put(SettingBoxKey.peaceModeEnabled, value);
+      if (value) {
+        GStorage.setting.put(SettingBoxKey.peaceModeResumeAt, resumeManual);
+      }
+    }
+  }
+
+  /// 切换为非平和模式，并配置自动回弹策略（限时 / 重启自动恢复 / 手动）
+  static void setNonPeaceMode({
+    Duration? duration,
+    bool revertOnRestart = false,
+  }) {
+    final int resumeAt;
+    if (duration != null && duration > Duration.zero) {
+      resumeAt = nowProvider().add(duration).millisecondsSinceEpoch;
+    } else if (revertOnRestart) {
+      resumeAt = resumeOnRestart;
+    } else {
+      resumeAt = resumeManual;
+    }
+    peaceResumeAtMsRx.value = resumeAt;
+    peaceModeRx.value = false;
+    if (_storageBound) {
+      GStorage.setting.put(SettingBoxKey.peaceModeResumeAt, resumeAt);
+      GStorage.setting.put(SettingBoxKey.peaceModeEnabled, false);
     }
   }
 
@@ -151,7 +223,9 @@ abstract final class ReadOnlyPolicy {
   }
 
   static void resetDefaultsForTest() {
+    nowProvider = DateTime.now;
     peaceModeRx.value = true;
+    peaceResumeAtMsRx.value = resumeManual;
     allowFollowRx.value = true;
     allowLikeAndCoinRx.value = true;
     allowVoteRx.value = true;

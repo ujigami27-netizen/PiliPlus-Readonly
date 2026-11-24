@@ -36,7 +36,8 @@ abstract final class SettingBoxKey {
       peaceAllowFollow = 'peaceAllowFollow',
       peaceAllowLikeAndCoin = 'peaceAllowLikeAndCoin',
       peaceAllowVote = 'peaceAllowVote',
-      peaceAllowReadOnlyWhisper = 'peaceAllowReadOnlyWhisper';
+      peaceAllowReadOnlyWhisper = 'peaceAllowReadOnlyWhisper',
+      peaceModeResumeAt = 'peaceModeResumeAt';
 
   static const String enableVerticalExpand = 'enableVerticalExpand',
       feedBackEnable = 'feedBackEnable',
