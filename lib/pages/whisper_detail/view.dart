@@ -174,11 +174,12 @@ class _WhisperDetailPageState
                   return ChatItem(
                     item: item,
                     eInfos: _whisperDetailController.eInfos,
-                    onLongPress: ReadOnlyPolicy.isPeaceMode
-                        ? () {}
-                        : () => onLongPress(index, item, isOwner),
+                    onLongPress: !ReadOnlyPolicy.isPeaceMode || isOwner
+                        ? () => onLongPress(index, item, isOwner)
+                        : () {},
                     onSecondaryTapUp:
-                        !ReadOnlyPolicy.isPeaceMode && PlatformUtils.isDesktop
+                        (!ReadOnlyPolicy.isPeaceMode || isOwner) &&
+                            PlatformUtils.isDesktop
                         ? (e) =>
                               _showMenu(e.globalPosition, index, item, isOwner)
                         : null,

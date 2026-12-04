@@ -407,34 +407,32 @@ class _PgcIntroPageState extends State<PgcIntroPage> {
   Widget actionGrid(PgcStat stat, PgcIntroController introController) {
     return SizedBox(
       height: 48,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Obx(
-            () => ActionItem(
-              animation: introController.tripleAnimation,
-              icon: const Icon(FontAwesomeIcons.thumbsUp),
-              selectIcon: const Icon(FontAwesomeIcons.solidThumbsUp),
-              selectStatus: introController.hasLike.value,
-              semanticsLabel: '点赞',
-              text: NumUtils.numFormat(stat.like),
-              onStartTriple: introController.onStartTriple,
-              onCancelTriple: introController.onCancelTriple,
-            ),
-          ),
-          Obx(
-            () => ActionItem(
-              animation: introController.tripleAnimation,
-              icon: const Icon(FontAwesomeIcons.b),
-              selectIcon: const Icon(FontAwesomeIcons.b),
-              onTap: introController.actionCoinVideo,
-              selectStatus: introController.hasCoin,
-              semanticsLabel: '投币',
-              text: NumUtils.numFormat(stat.coin),
-            ),
-          ),
-          Obx(
-            () => ActionItem(
+      child: Obx(
+        () => Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (ReadOnlyPolicy.canLikeAndCoin) ...[
+              ActionItem(
+                animation: introController.tripleAnimation,
+                icon: const Icon(FontAwesomeIcons.thumbsUp),
+                selectIcon: const Icon(FontAwesomeIcons.solidThumbsUp),
+                selectStatus: introController.hasLike.value,
+                semanticsLabel: '点赞',
+                text: NumUtils.numFormat(stat.like),
+                onStartTriple: introController.onStartTriple,
+                onCancelTriple: introController.onCancelTriple,
+              ),
+              ActionItem(
+                animation: introController.tripleAnimation,
+                icon: const Icon(FontAwesomeIcons.b),
+                selectIcon: const Icon(FontAwesomeIcons.b),
+                onTap: introController.actionCoinVideo,
+                selectStatus: introController.hasCoin,
+                semanticsLabel: '投币',
+                text: NumUtils.numFormat(stat.coin),
+              ),
+            ],
+            ActionItem(
               animation: introController.tripleAnimation,
               icon: const Icon(FontAwesomeIcons.star),
               selectIcon: const Icon(FontAwesomeIcons.solidStar),
@@ -447,15 +445,13 @@ class _PgcIntroPageState extends State<PgcIntroPage> {
               semanticsLabel: '收藏',
               text: NumUtils.numFormat(stat.favorite),
             ),
-          ),
-          ActionItem(
-            icon: const Icon(CustomIcons.download),
-            onTap: () => videoDetailCtr.onDownload(context),
-            text: '缓存',
-            semanticsLabel: '缓存',
-          ),
-          Obx(
-            () => ActionItem(
+            ActionItem(
+              icon: const Icon(CustomIcons.download),
+              onTap: () => videoDetailCtr.onDownload(context),
+              text: '缓存',
+              semanticsLabel: '缓存',
+            ),
+            ActionItem(
               icon: const Icon(FontAwesomeIcons.clock),
               selectIcon: const Icon(FontAwesomeIcons.solidClock),
               onTap: () =>
@@ -464,16 +460,16 @@ class _PgcIntroPageState extends State<PgcIntroPage> {
               semanticsLabel: '再看',
               text: '再看',
             ),
-          ),
-          if (!ReadOnlyPolicy.isPeaceMode)
-            ActionItem(
-              icon: const Icon(FontAwesomeIcons.shareFromSquare),
-              onTap: () => introController.actionShareVideo(context),
-            selectStatus: false,
-            semanticsLabel: '转发',
-            text: NumUtils.numFormat(stat.share),
-          ),
-        ],
+            if (!ReadOnlyPolicy.isPeaceMode)
+              ActionItem(
+                icon: const Icon(FontAwesomeIcons.shareFromSquare),
+                onTap: () => introController.actionShareVideo(context),
+                selectStatus: false,
+                semanticsLabel: '转发',
+                text: NumUtils.numFormat(stat.share),
+              ),
+          ],
+        ),
       ),
     );
   }

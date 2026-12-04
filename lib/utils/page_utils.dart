@@ -190,6 +190,10 @@ abstract final class PageUtils {
   }
 
   static void reportVideo(int aid) {
+    if (ReadOnlyPolicy.isPeaceMode) {
+      SmartDialog.showToast(ReadOnlyPolicy.blockedMessage);
+      return;
+    }
     Get.toNamed(
       '/webview',
       parameters: {'url': 'https://www.bilibili.com/appeal/?avid=$aid'},

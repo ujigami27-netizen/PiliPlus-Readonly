@@ -1,3 +1,4 @@
+import 'package:PiliPlus/common/readonly_policy.dart';
 import 'package:PiliPlus/common/widgets/button/icon_button.dart';
 import 'package:PiliPlus/common/widgets/radio_widget.dart';
 import 'package:PiliPlus/http/loading_state.dart';
@@ -29,6 +30,9 @@ Future<void> autoWrapReportDialog(
   ReasonCheck withContent = _kReportCheck,
   ReasonCheck contentRequired = _kReportCheck,
 }) {
+  if (ReadOnlyPolicy.isPeaceMode) {
+    return SmartDialog.showToast(ReadOnlyPolicy.blockedMessage);
+  }
   int? reasonType;
   String? reasonDesc;
   bool banUid = false;

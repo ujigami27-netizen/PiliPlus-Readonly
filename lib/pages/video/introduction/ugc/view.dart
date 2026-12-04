@@ -478,46 +478,42 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
   ) {
     return SizedBox(
       height: 48,
-      child: Row(
-        crossAxisAlignment: .start,
-        children: [
-          Obx(
-            () => ActionItem(
-              animation: introController.tripleAnimation,
-              icon: const Icon(FontAwesomeIcons.thumbsUp),
-              selectIcon: const Icon(FontAwesomeIcons.solidThumbsUp),
-              selectStatus: introController.hasLike.value,
-              semanticsLabel: '点赞',
-              text: !isLoading ? NumUtils.numFormat(stat!.like) : null,
-              onStartTriple: introController.onStartTriple,
-              onCancelTriple: introController.onCancelTriple,
-            ),
-          ),
-          Obx(
-            () => ActionItem(
-              icon: const Icon(FontAwesomeIcons.thumbsDown),
-              selectIcon: const Icon(FontAwesomeIcons.solidThumbsDown),
-              onTap: () => introController.handleAction(
-                introController.actionDislikeVideo,
+      child: Obx(
+        () => Row(
+          crossAxisAlignment: .start,
+          children: [
+            if (ReadOnlyPolicy.canLikeAndCoin) ...[
+              ActionItem(
+                animation: introController.tripleAnimation,
+                icon: const Icon(FontAwesomeIcons.thumbsUp),
+                selectIcon: const Icon(FontAwesomeIcons.solidThumbsUp),
+                selectStatus: introController.hasLike.value,
+                semanticsLabel: '点赞',
+                text: !isLoading ? NumUtils.numFormat(stat!.like) : null,
+                onStartTriple: introController.onStartTriple,
+                onCancelTriple: introController.onCancelTriple,
               ),
-              selectStatus: introController.hasDislike.value,
-              semanticsLabel: '点踩',
-              text: "点踩",
-            ),
-          ),
-          Obx(
-            () => ActionItem(
-              animation: introController.tripleAnimation,
-              icon: const Icon(FontAwesomeIcons.b),
-              selectIcon: const Icon(FontAwesomeIcons.b),
-              onTap: introController.actionCoinVideo,
-              selectStatus: introController.hasCoin,
-              semanticsLabel: '投币',
-              text: !isLoading ? NumUtils.numFormat(stat!.coin) : null,
-            ),
-          ),
-          Obx(
-            () => ActionItem(
+              ActionItem(
+                icon: const Icon(FontAwesomeIcons.thumbsDown),
+                selectIcon: const Icon(FontAwesomeIcons.solidThumbsDown),
+                onTap: () => introController.handleAction(
+                  introController.actionDislikeVideo,
+                ),
+                selectStatus: introController.hasDislike.value,
+                semanticsLabel: '点踩',
+                text: "点踩",
+              ),
+              ActionItem(
+                animation: introController.tripleAnimation,
+                icon: const Icon(FontAwesomeIcons.b),
+                selectIcon: const Icon(FontAwesomeIcons.b),
+                onTap: introController.actionCoinVideo,
+                selectStatus: introController.hasCoin,
+                semanticsLabel: '投币',
+                text: !isLoading ? NumUtils.numFormat(stat!.coin) : null,
+              ),
+            ],
+            ActionItem(
               animation: introController.tripleAnimation,
               icon: const Icon(FontAwesomeIcons.star),
               selectIcon: const Icon(FontAwesomeIcons.solidStar),
@@ -530,15 +526,13 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
               semanticsLabel: '收藏',
               text: !isLoading ? NumUtils.numFormat(stat!.favorite) : null,
             ),
-          ),
-          ActionItem(
-            icon: const Icon(CustomIcons.download),
-            onTap: () => videoDetailCtr.onDownload(context),
-            text: '缓存',
-            semanticsLabel: '缓存',
-          ),
-          Obx(
-            () => ActionItem(
+            ActionItem(
+              icon: const Icon(CustomIcons.download),
+              onTap: () => videoDetailCtr.onDownload(context),
+              text: '缓存',
+              semanticsLabel: '缓存',
+            ),
+            ActionItem(
               icon: const Icon(FontAwesomeIcons.clock),
               selectIcon: const Icon(FontAwesomeIcons.solidClock),
               onTap: () =>
@@ -547,16 +541,16 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
               semanticsLabel: '再看',
               text: '再看',
             ),
-          ),
-          if (!ReadOnlyPolicy.isPeaceMode)
-            ActionItem(
-              icon: const Icon(FontAwesomeIcons.shareFromSquare),
-              onTap: () => introController.actionShareVideo(context),
-            selectStatus: false,
-            semanticsLabel: '分享',
-            text: !isLoading ? NumUtils.numFormat(stat!.share!) : null,
-          ),
-        ],
+            if (!ReadOnlyPolicy.isPeaceMode)
+              ActionItem(
+                icon: const Icon(FontAwesomeIcons.shareFromSquare),
+                onTap: () => introController.actionShareVideo(context),
+                selectStatus: false,
+                semanticsLabel: '分享',
+                text: !isLoading ? NumUtils.numFormat(stat!.share!) : null,
+              ),
+          ],
+        ),
       ),
     );
   }

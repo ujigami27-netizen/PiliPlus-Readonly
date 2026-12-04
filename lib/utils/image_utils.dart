@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'dart:typed_data' show Uint8List;
 
 import 'package:PiliPlus/common/constants.dart';
+import 'package:PiliPlus/common/readonly_policy.dart';
 import 'package:PiliPlus/http/init.dart';
 import 'package:PiliPlus/utils/cache_manager.dart';
 import 'package:PiliPlus/utils/device_utils.dart';
@@ -32,6 +33,10 @@ abstract final class ImageUtils {
 
   // 图片分享
   static Future<void> onShareImg(String url) async {
+    if (ReadOnlyPolicy.isPeaceMode) {
+      SmartDialog.showToast(ReadOnlyPolicy.blockedMessage);
+      return;
+    }
     try {
       SmartDialog.showLoading();
       final res = await CacheManager.manager.getSingleFile(

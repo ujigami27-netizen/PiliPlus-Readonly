@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:PiliPlus/common/readonly_policy.dart';
 import 'package:PiliPlus/common/widgets/avatars.dart';
 import 'package:PiliPlus/common/widgets/badge.dart';
 import 'package:PiliPlus/common/widgets/dialog/report.dart';
@@ -110,7 +111,7 @@ class _VotePanelState extends State<VotePanel> {
                 ),
         ),
       ),
-      if (_enabled) ...[
+      if (_enabled && ReadOnlyPolicy.canVote) ...[
         _checkBoxes,
         Padding(
           padding: const EdgeInsets.only(top: 8),

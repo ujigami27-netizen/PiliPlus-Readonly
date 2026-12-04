@@ -309,6 +309,11 @@ class _SavePanelState extends State<SavePanel> {
       final picName =
           "${Constants.appName}_${itemType}_${DateFormatUtils.only0_9.format(DateTime.now())}";
       if (isShare) {
+        if (ReadOnlyPolicy.isPeaceMode) {
+          SmartDialog.dismiss();
+          SmartDialog.showToast(ReadOnlyPolicy.blockedMessage);
+          return;
+        }
         Get.back();
         SmartDialog.dismiss();
         SharePlus.instance.share(

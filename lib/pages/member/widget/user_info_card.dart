@@ -494,9 +494,10 @@ class UserInfoCard extends StatelessWidget {
                 visualDensity: .compact,
               ),
             ),
-          Expanded(
-            child: FilledButton.tonal(
-              onPressed: !isOwner && relation == -1 ? null : onFollow,
+          if (isOwner || ReadOnlyPolicy.canFollow)
+            Expanded(
+              child: FilledButton.tonal(
+                onPressed: !isOwner && relation == -1 ? null : onFollow,
               style: ButtonStyle(
                 padding: const WidgetStatePropertyAll(.zero),
                 backgroundColor: relation != 0

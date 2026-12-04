@@ -18,6 +18,7 @@
 import 'dart:async';
 import 'dart:io' show File, Platform;
 
+import 'package:PiliPlus/common/readonly_policy.dart';
 import 'package:PiliPlus/common/widgets/colored_box_transition.dart';
 import 'package:PiliPlus/common/widgets/dialog/simple_dialog_option.dart';
 import 'package:PiliPlus/common/widgets/gesture/image_double_tap_gesture_recognizer.dart';
@@ -548,7 +549,7 @@ class _GalleryViewerState extends State<GalleryViewer>
         clipBehavior: Clip.hardEdge,
         contentPadding: const EdgeInsets.symmetric(vertical: 12),
         children: [
-          if (PlatformUtils.isMobile)
+          if (!ReadOnlyPolicy.isPeaceMode && PlatformUtils.isMobile)
             DialogOption(
               onPressed: () {
                 Get.back();

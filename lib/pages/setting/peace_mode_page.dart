@@ -151,7 +151,7 @@ class PeaceModePage extends StatelessWidget {
               secondary: const Icon(Icons.person_add_alt_1_outlined),
               title: const Text('允许关注 / 取关与特别关注'),
               subtitle: Text(
-                '保留订阅 UP 主能力，拉黑与移除粉丝仍保持拦截',
+                '保留订阅 UP 主能力（拉黑与移除粉丝始终可用）',
                 style: TextStyle(color: outline, fontSize: 13),
               ),
             ),
@@ -182,7 +182,7 @@ class PeaceModePage extends StatelessWidget {
               secondary: const Icon(Icons.mail_outline),
               title: const Text('允许只读查看私信'),
               subtitle: Text(
-                '保留首页消息入口，聊天页始终隐藏输入栏并拦截发送/撤回/举报',
+                '保留首页消息入口，聊天页隐藏输入栏并拦截发送/举报（保留撤回自己消息）',
                 style: TextStyle(color: outline, fontSize: 13),
               ),
             ),
@@ -225,9 +225,9 @@ class PeaceModePage extends StatelessWidget {
                     ),
                   ),
                   if (logs.isNotEmpty)
-                    TextButton(
+                    const TextButton(
                       onPressed: ReadOnlyPolicy.clearBlockedLogs,
-                      child: const Text('清空'),
+                      child: Text('清空'),
                     ),
                 ],
               ),

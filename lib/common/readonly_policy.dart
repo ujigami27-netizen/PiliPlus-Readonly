@@ -1,5 +1,11 @@
+import 'dart:typed_data';
+
+import 'package:PiliPlus/grpc/bilibili/im/interfaces/v1.pb.dart'
+    show ReqSendMsg;
+import 'package:PiliPlus/grpc/bilibili/im/type.pb.dart' show MsgType;
 import 'package:PiliPlus/utils/storage.dart';
 import 'package:PiliPlus/utils/storage_key.dart';
+import 'package:archive/archive.dart' show GZipDecoder;
 import 'package:get/get.dart';
 
 /// 单条拦截规则组定义
@@ -34,13 +40,16 @@ class ReadOnlyBlockedLog {
   final String ruleLabel;
 }
 
-/// PiliPeace 集中式和平模式（只读保护）策略与能力注册表。
+/// PiliPeace 集中式和平模式（防误触只读保护）策略与能力注册表。
 ///
 /// 设计原则：
-/// 1. 默认开启和平模式（[isPeaceMode] == true），屏蔽全部对外社交输出；
-/// 2. 支持在设置深处经警告与冷静期倒计时后完整切换回原版模式（所有上游代码无损保留）；
-/// 3. 不写死规则：支持运行期子开关、自定义追加拦截与临时放行覆写；
-/// 4. 单一事实来源：界面门控、网络拦截器、关于页说明与诊断日志全部由此驱动。
+/// 1. 默认开启和平模式（[isPeaceMode] == true），仅拦截会产生对外新信息输出、
+///    公开社交痕迹或隐私泄露风险的操作（发评论/弹幕/私信/动态/短评、分享、举报等）；
+/// 2. 避免误伤无害操作与止损能力：允许删除自己的评论/动态/短评、撤回自己的私信与弹幕、
+///    调整动态可见范围/互动设置/取消置顶，以及拉黑/移除粉丝等个人边界管理；
+/// 3. 支持在设置深处经警告与冷静期倒计时后完整切换回原版模式（所有上游代码无损保留）；
+/// 4. 不写死规则：支持运行期子开关、自定义追加拦截与临时放行覆写；
+/// 5. 单一事实来源：界面门控、网络拦截器、关于页说明与诊断日志全部由此驱动。
 abstract final class ReadOnlyPolicy {
   /// 品牌名称
   static const String appName = 'PiliPeace';
@@ -257,14 +266,12 @@ abstract final class ReadOnlyPolicy {
 
   static void clearBlockedLogs() => blockedLogs.clear();
 
-  /// `/x/relation/modify` 中属于拉黑/移除粉丝的 act 值（5=拉黑, 6=取消拉黑, 7=移除粉丝）
-  static const Set<int> blockedRelationActs = <int>{5, 6, 7};
+  /// `/x/relation/modify` 中属于个人边界管理（拉黑/取消拉黑/移除粉丝）的 act 值，
+  /// 不产生公开对外信息输出，平和模式下始终放行（5=拉黑, 6=取消拉黑, 7=移除粉丝）
+  static const Set<int> personalBoundaryRelationActs = <int>{5, 6, 7};
 
-  static const ReadOnlyRuleGroup relationBlockRule = ReadOnlyRuleGroup(
-    id: 'relation_block',
-    label: '拉黑 / 取消拉黑 / 移除粉丝',
-    paths: <String>['/x/relation/modify'],
-  );
+  /// 私信撤回对应的 MsgType（MsgType.EN_MSG_TYPE_DRAW_BACK = 5），属于止损操作，精准放行
+  static final int imDrawBackMsgType = MsgType.EN_MSG_TYPE_DRAW_BACK.value;
 
   static const ReadOnlyRuleGroup followWriteRule = ReadOnlyRuleGroup(
     id: 'follow_write',
@@ -274,6 +281,12 @@ abstract final class ReadOnlyPolicy {
       '/x/relation/tag/special/add',
       '/x/relation/tag/special/del',
     ],
+  );
+
+  static const ReadOnlyRuleGroup commentTopRule = ReadOnlyRuleGroup(
+    id: 'comment_top',
+    label: '置顶评论（允许取消置顶）',
+    paths: <String>['/x/v2/reply/top'],
   );
 
   static const ReadOnlyRuleGroup likeAndCoinRule = ReadOnlyRuleGroup(
@@ -303,31 +316,27 @@ abstract final class ReadOnlyPolicy {
     paths: <String>['/x/vote/do_vote'],
   );
 
-  /// 和平模式下始终拦截的核心对外输出规则组
+  /// 和平模式下始终拦截的核心对外输出规则组（不拦删除、撤回、取消置顶等降曝光止损操作）
   static const List<ReadOnlyRuleGroup> ruleGroups = <ReadOnlyRuleGroup>[
     ReadOnlyRuleGroup(
       id: 'comment_write',
-      label: '评论发表 / 删除 / 举报 / 置顶 / 互动设置',
+      label: '发表评论 / 回复 / 举报评论（允许删除自己的评论）',
       paths: <String>[
         '/x/v2/reply/add',
-        '/x/v2/reply/del',
         '/x/v2/reply/report',
-        '/x/v2/reply/top',
-        '/x/v2/reply/subject/modify',
       ],
     ),
     ReadOnlyRuleGroup(
       id: 'danmaku_write',
-      label: '弹幕发送 / 撤回 / 举报',
+      label: '发送弹幕 / 举报弹幕（允许撤回自己的弹幕）',
       paths: <String>[
         '/x/v2/dm/post',
-        '/x/dm/recall',
         '/x/dm/report/add',
       ],
     ),
     ReadOnlyRuleGroup(
       id: 'whisper_write',
-      label: '私信发送 / 撤回 / 举报',
+      label: '发送私信 / 举报私信（允许撤回自己的私信）',
       paths: <String>[
         '/web_im/v1/web_im/send_msg',
         'ImInterface/SendMsg',
@@ -352,14 +361,11 @@ abstract final class ReadOnlyPolicy {
     ),
     ReadOnlyRuleGroup(
       id: 'dynamic_write',
-      label: '动态发布 / 转发 / 编辑 / 删除 / 置顶 / 可见范围 / 传图 / 举报',
+      label: '动态发布 / 转发 / 编辑 / 置顶 / 传图 / 举报（允许删动态/改可见范围/取消置顶）',
       paths: <String>[
         '/x/dynamic/feed/create',
         '/x/dynamic/feed/edit/dyn',
-        '/x/dynamic/feed/operate/remove',
         '/x/dynamic/feed/space/set_top',
-        '/x/dynamic/feed/space/rm_top',
-        '/x/dynamic/feed/dyn/private_pub_setting',
         '/dynamic_svr/create',
         '/dynamic_svr/v1/dynamic_svr/create',
         '/x/dynamic/feed/draw/upload_bfs',
@@ -368,11 +374,10 @@ abstract final class ReadOnlyPolicy {
     ),
     ReadOnlyRuleGroup(
       id: 'pgc_review_write',
-      label: '番剧短评发表 / 编辑 / 删除',
+      label: '番剧短评发表 / 编辑（允许删除自己的短评）',
       paths: <String>[
         '/pgc/review/short/post',
         '/pgc/review/short/modify',
-        '/pgc/review/short/del',
       ],
     ),
     ReadOnlyRuleGroup(
@@ -432,16 +437,33 @@ abstract final class ReadOnlyPolicy {
       }
     }
 
-    // 精细区分 /x/relation/modify：始终拦拉黑/移除粉丝，按开关控制关注/取关
+    // 精细区分 /x/relation/modify：始终放行拉黑/取消拉黑/移除粉丝，按开关控制关注/取关
     if (normalized.contains('/x/relation/modify')) {
-      final act = _extractAct(data, queryParameters);
-      if (act != null && blockedRelationActs.contains(act)) {
-        return relationBlockRule;
+      final act = _extractIntField(data, queryParameters, 'act');
+      if (act != null && personalBoundaryRelationActs.contains(act)) {
+        return null;
       }
       if (!allowFollowRx.value) {
         return followWriteRule;
       }
       return null;
+    }
+
+    // 精细区分 /x/v2/reply/top：放行取消置顶（action == 0），拦截置顶操作
+    if (normalized.contains('/x/v2/reply/top')) {
+      final action = _extractIntField(data, queryParameters, 'action');
+      if (action == 0) {
+        return null;
+      }
+      return commentTopRule;
+    }
+
+    // 精细区分私信发送接口：仅精准放行「撤回自己的私信」（msgType == 5），拦截其余发送
+    if (normalized.contains('ImInterface/SendMsg') ||
+        normalized.contains('/web_im/v1/web_im/send_msg')) {
+      if (_isImDrawBackRequest(data, queryParameters)) {
+        return null;
+      }
     }
 
     // 可选子开关：关注（特别关注）
@@ -493,18 +515,59 @@ abstract final class ReadOnlyPolicy {
     return null;
   }
 
-  static int? _extractAct(
+  static int? _extractIntField(
     Object? data,
     Map<String, dynamic>? queryParameters,
+    String key,
   ) {
     dynamic raw;
     if (data is Map) {
-      raw = data['act'];
+      raw = data[key];
     }
-    raw ??= queryParameters?['act'];
+    raw ??= queryParameters?[key];
     if (raw is int) return raw;
     if (raw is String) return int.tryParse(raw);
     return null;
+  }
+
+  /// 识别是否为「撤回自己私信」请求（MsgType.EN_MSG_TYPE_DRAW_BACK = 5）。
+  ///
+  /// 支持解析 gRPC 二进制帧（未压缩 / GZip 压缩）与普通表单/Map 参数；
+  /// 任何无法确认或解析异常的情况默认返回 false（安全优先，照常拦截）。
+  static bool _isImDrawBackRequest(
+    Object? data,
+    Map<String, dynamic>? queryParameters,
+  ) {
+    if (data is Uint8List) {
+      if (data.length < 5) return false;
+      try {
+        final compressedFlag = data[0];
+        if (compressedFlag != 0 && compressedFlag != 1) return false;
+        final length =
+            ByteData.sublistView(data, 1, 5).getInt32(0, Endian.big);
+        if (length < 0 || 5 + length > data.length) return false;
+        final framePayload = Uint8List.sublistView(data, 5, 5 + length);
+        final protoBytes = compressedFlag == 1
+            ? Uint8List.fromList(const GZipDecoder().decodeBytes(framePayload))
+            : framePayload;
+        final req = ReqSendMsg.fromBuffer(protoBytes);
+        return req.hasMsg() && req.msg.msgType == imDrawBackMsgType;
+      } catch (_) {
+        return false;
+      }
+    }
+    if (data is Map) {
+      final raw =
+          data['msg[msg_type]'] ?? data['msg_type'] ?? data['msgType'];
+      final parsed = raw is int ? raw : (raw is String ? int.tryParse(raw) : null);
+      if (parsed == imDrawBackMsgType) return true;
+    }
+    final qRaw = queryParameters?['msg[msg_type]'] ??
+        queryParameters?['msg_type'] ??
+        queryParameters?['msgType'];
+    final qParsed =
+        qRaw is int ? qRaw : (qRaw is String ? int.tryParse(qRaw) : null);
+    return qParsed == imDrawBackMsgType;
   }
 
   static bool isBlockedPath(
@@ -530,14 +593,15 @@ abstract final class ReadOnlyPolicy {
       '搜索与历史',
       '稍后再看与收藏',
       if (allowFollowRx.value) '关注/取关/特别关注与分组',
-      '本地屏蔽',
+      '拉黑/移除粉丝与本地屏蔽',
       if (allowLikeAndCoinRx.value) '点赞/点踩/三连/投币',
       if (allowVoteRx.value) '参与投票',
       if (allowReadOnlyWhisperRx.value) '只读查看私信与动态',
+      '删除自己的评论/动态/短评与撤回自己的私信/弹幕',
     ];
     final blockedLabels = <String>[
       ...ruleGroups.where((g) => g.enabled).map((g) => '• ${g.label}'),
-      '• ${relationBlockRule.label}',
+      '• ${commentTopRule.label}',
       if (!allowFollowRx.value) '• ${followWriteRule.label}',
       if (!allowLikeAndCoinRx.value) '• ${likeAndCoinRule.label}',
       if (!allowVoteRx.value) '• ${voteDoRule.label}',

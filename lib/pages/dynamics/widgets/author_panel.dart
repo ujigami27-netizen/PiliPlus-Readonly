@@ -407,7 +407,8 @@ class AuthorPanel extends StatelessWidget {
                   leading: const Icon(CustomIcons.shield_published, size: 19),
                   title: Text('检查动态', style: theme.textTheme.titleSmall!),
                 ),
-                if (!ReadOnlyPolicy.isPeaceMode && onSetTop != null)
+                if ((!ReadOnlyPolicy.isPeaceMode || moduleAuthor.isTop == true) &&
+                    onSetTop != null)
                   ListTile(
                     onTap: () {
                       Get.back();
@@ -420,7 +421,7 @@ class AuthorPanel extends StatelessWidget {
                       style: theme.textTheme.titleSmall!,
                     ),
                   ),
-                if (!ReadOnlyPolicy.isPeaceMode && onSetReplySubject != null)
+                if (onSetReplySubject != null)
                   ListTile(
                     onTap: () async {
                       Get.back();
@@ -488,7 +489,7 @@ class AuthorPanel extends StatelessWidget {
                       style: theme.textTheme.titleSmall!,
                     ),
                   ),
-                if (!ReadOnlyPolicy.isPeaceMode && onSetPubSetting != null)
+                if (onSetPubSetting != null)
                   ListTile(
                     onTap: () {
                       Get.back();
@@ -548,7 +549,7 @@ class AuthorPanel extends StatelessWidget {
                     leading: const Icon(Icons.edit_note, size: 19),
                     title: Text('编辑动态', style: theme.textTheme.titleSmall!),
                   ),
-                if (!ReadOnlyPolicy.isPeaceMode && onRemove != null)
+                if (onRemove != null)
                   ListTile(
                     onTap: () {
                       Get.back();
@@ -612,7 +613,7 @@ class AuthorPanel extends StatelessWidget {
                   },
                   minLeadingWidth: 0,
                 )
-              else
+              else if (!ReadOnlyPolicy.isPeaceMode)
                 ListTile(
                   title: Text(
                     '举报',

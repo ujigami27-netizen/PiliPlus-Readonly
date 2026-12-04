@@ -1,3 +1,4 @@
+import 'package:PiliPlus/common/readonly_policy.dart';
 import 'package:PiliPlus/common/widgets/badge.dart';
 import 'package:PiliPlus/common/widgets/flutter/live_list_view.dart';
 import 'package:PiliPlus/common/widgets/flutter/popup_menu.dart';
@@ -350,11 +351,12 @@ class LiveRoomChatPanel extends StatelessWidget {
           child: const Text('去TA的个人空间', style: TextStyle(fontSize: 13)),
         ),
         if (liveRoomController.isMainLogin) ...[
-          PopupMenuItem(
-            height: 38,
-            onTap: () => liveRoomController.onAtUser(item),
-            child: const Text('@TA', style: TextStyle(fontSize: 13)),
-          ),
+          if (!ReadOnlyPolicy.isPeaceMode)
+            PopupMenuItem(
+              height: 38,
+              onTap: () => liveRoomController.onAtUser(item),
+              child: const Text('@TA', style: TextStyle(fontSize: 13)),
+            ),
           PopupMenuItem(
             height: 38,
             onTap: () async {
@@ -371,16 +373,17 @@ class LiveRoomChatPanel extends StatelessWidget {
             },
             child: const Text('屏蔽发送者', style: TextStyle(fontSize: 13)),
           ),
-          PopupMenuItem(
-            height: 38,
-            onTap: () => HeaderControl.reportLiveDanmaku(
-              context,
-              roomId: liveRoomController.roomId,
-              msg: item.text,
-              extra: item.extra,
+          if (!ReadOnlyPolicy.isPeaceMode)
+            PopupMenuItem(
+              height: 38,
+              onTap: () => HeaderControl.reportLiveDanmaku(
+                context,
+                roomId: liveRoomController.roomId,
+                msg: item.text,
+                extra: item.extra,
+              ),
+              child: const Text('举报选中弹幕', style: TextStyle(fontSize: 13)),
             ),
-            child: const Text('举报选中弹幕', style: TextStyle(fontSize: 13)),
-          ),
         ],
       ],
     ).whenComplete(() {

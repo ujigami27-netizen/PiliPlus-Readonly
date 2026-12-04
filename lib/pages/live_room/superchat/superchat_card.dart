@@ -1,5 +1,6 @@
 import 'dart:async' show Timer;
 
+import 'package:PiliPlus/common/readonly_policy.dart';
 import 'package:PiliPlus/common/widgets/image/network_img_layer.dart';
 import 'package:PiliPlus/common/widgets/selection_text.dart';
 import 'package:PiliPlus/models_new/live/live_superchat/item.dart';
@@ -135,14 +136,15 @@ class _SuperChatCardState extends State<SuperChatCard> {
             style: TextStyle(fontSize: 13),
           ),
         ),
-        PopupMenuItem(
-          height: 38,
-          onTap: widget.onReport,
-          child: const Text(
-            '举报',
-            style: TextStyle(fontSize: 13),
+        if (!ReadOnlyPolicy.isPeaceMode)
+          PopupMenuItem(
+            height: 38,
+            onTap: widget.onReport,
+            child: const Text(
+              '举报',
+              style: TextStyle(fontSize: 13),
+            ),
           ),
-        ),
       ],
     ).whenComplete(() {
       if (flag && mounted) {

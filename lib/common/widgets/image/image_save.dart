@@ -1,3 +1,4 @@
+import 'package:PiliPlus/common/readonly_policy.dart';
 import 'package:PiliPlus/common/style.dart';
 import 'package:PiliPlus/common/widgets/button/icon_button.dart';
 import 'package:PiliPlus/common/widgets/image/network_img_layer.dart';
@@ -98,7 +99,8 @@ void imageSaveDialog({
                           icon: const Icon(Icons.watch_later_outlined),
                         ),
                       if (cover != null && cover.isNotEmpty) ...[
-                        if (PlatformUtils.isMobile)
+                        if (!ReadOnlyPolicy.isPeaceMode &&
+                            PlatformUtils.isMobile)
                           iconButton(
                             iconSize: _iconSize,
                             tooltip: '分享',

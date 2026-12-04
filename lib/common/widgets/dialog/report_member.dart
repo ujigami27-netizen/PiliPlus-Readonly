@@ -1,3 +1,4 @@
+import 'package:PiliPlus/common/readonly_policy.dart';
 import 'package:PiliPlus/common/widgets/button/icon_button.dart';
 import 'package:PiliPlus/http/member.dart';
 import 'package:PiliPlus/utils/extension/theme_ext.dart';
@@ -16,6 +17,9 @@ Future<void> showMemberReportDialog(
   required Object? name,
   required Object mid,
 }) {
+  if (ReadOnlyPolicy.isPeaceMode) {
+    return SmartDialog.showToast(ReadOnlyPolicy.blockedMessage);
+  }
   final Set<int> reason = {};
   int? reasonV2;
 

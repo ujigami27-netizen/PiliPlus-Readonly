@@ -845,7 +845,9 @@ class ReplyItemGrpc extends StatelessWidget {
           ),
         ?dialogBtn,
       ],
-      rightButton: ZanButtonGrpc(replyItem: replyItem),
+      rightButton: ReadOnlyPolicy.canLikeAndCoin
+          ? ZanButtonGrpc(replyItem: replyItem)
+          : null,
     );
   }
 
@@ -1443,7 +1445,7 @@ class ReplyItemGrpc extends StatelessWidget {
             leading: Icon(Icons.error_outline, color: errorColor, size: 19),
             title: Text('举报', style: style.copyWith(color: errorColor)),
           ),
-        if (!ReadOnlyPolicy.isPeaceMode &&
+        if ((!ReadOnlyPolicy.isPeaceMode || replyItem.replyControl.isUpTop) &&
             replyLevel == 1 &&
             !isSubReply &&
             ownerMid == upMid)

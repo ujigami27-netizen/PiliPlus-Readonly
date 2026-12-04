@@ -180,6 +180,10 @@ class VideoReplyReplyController extends ReplyController
   }
 
   Future<ReplyInfo?> _sendReply(ReplyInfo replyItem) async {
+    if (ReadOnlyPolicy.isPeaceMode) {
+      SmartDialog.showToast(ReadOnlyPolicy.blockedMessage);
+      return null;
+    }
     final (bool inputDisable, String? hint) = replyHint;
     if (inputDisable) return null;
 

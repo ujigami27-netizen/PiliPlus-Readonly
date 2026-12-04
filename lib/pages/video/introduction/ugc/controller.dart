@@ -420,7 +420,7 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
                 );
               },
             ),
-          if (isLogin)
+          if (!ReadOnlyPolicy.isPeaceMode && isLogin)
             ListTile(
               dense: true,
               title: const Text(

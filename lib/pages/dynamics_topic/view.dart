@@ -141,8 +141,10 @@ class _DynTopicPageState extends State<DynTopicPage>
           ),
         ),
       ),
-      fab: SlideTransition(
-        position: fabAnimation,
+      fab: ReadOnlyPolicy.isPeaceMode
+          ? const SizedBox.shrink()
+          : SlideTransition(
+              position: fabAnimation,
         child: Padding(
           padding: .only(
             right: kFloatingActionButtonMargin + padding.right,

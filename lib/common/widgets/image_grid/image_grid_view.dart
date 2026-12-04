@@ -18,6 +18,7 @@
 import 'dart:io' show Platform;
 
 import 'package:PiliPlus/common/assets.dart';
+import 'package:PiliPlus/common/readonly_policy.dart';
 import 'package:PiliPlus/common/style.dart';
 import 'package:PiliPlus/common/widgets/badge.dart';
 import 'package:PiliPlus/common/widgets/image/network_img_layer.dart';
@@ -148,7 +149,7 @@ class ImageGridView extends StatelessWidget {
       context: context,
       position: PageUtils.menuPosition(offset),
       items: [
-        if (PlatformUtils.isMobile)
+        if (!ReadOnlyPolicy.isPeaceMode && PlatformUtils.isMobile)
           PopupMenuItem(
             height: 42,
             onTap: () => ImageUtils.onShareImg(item.url),

@@ -105,7 +105,7 @@ class WhisperDetailController extends CommonListController<RspSessionMsg, Msg> {
     // scrollController.jumpToTop();
     // SmartDialog.showToast('发送成功');
     // return;
-    if (ReadOnlyPolicy.isPeaceMode) {
+    if (ReadOnlyPolicy.isPeaceMode && msgType != MsgType.EN_MSG_TYPE_DRAW_BACK) {
       SmartDialog.showToast(ReadOnlyPolicy.blockedMessage);
       return;
     }

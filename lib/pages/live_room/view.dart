@@ -709,7 +709,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
                   ],
                 ),
               ),
-              if (PlatformUtils.isMobile)
+              if (!ReadOnlyPolicy.isPeaceMode && PlatformUtils.isMobile)
                 PopupMenuItem(
                   onTap: () => ShareUtils.shareText(liveUrl),
                   child: const Row(
@@ -732,7 +732,8 @@ class _LiveRoomPageState extends State<LiveRoomPage>
                   ],
                 ),
               ),
-              if (liveController.roomInfoH5.value != null)
+              if (!ReadOnlyPolicy.isPeaceMode &&
+                  liveController.roomInfoH5.value != null)
                 PopupMenuItem(
                   onTap: () {
                     try {
@@ -901,9 +902,10 @@ class _LiveRoomPageState extends State<LiveRoomPage>
                     : const Expanded(
                         child: Text('发送弹幕', style: TextStyle(color: baseWhite)),
                       ),
-                Builder(
-                  builder: (context) {
-                    final isLogin = kDebugMode || liveController.isMainLogin;
+                if (ReadOnlyPolicy.canLikeAndCoin)
+                  Builder(
+                    builder: (context) {
+                      final isLogin = kDebugMode || liveController.isMainLogin;
                     final colorScheme = ColorScheme.of(context);
                     return Material(
                       type: MaterialType.transparency,

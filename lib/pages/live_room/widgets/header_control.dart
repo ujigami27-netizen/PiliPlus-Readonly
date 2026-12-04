@@ -1,6 +1,7 @@
 import 'dart:io' show Platform;
 import 'dart:math' as math;
 
+import 'package:PiliPlus/common/readonly_policy.dart';
 import 'package:PiliPlus/common/style.dart';
 import 'package:PiliPlus/common/widgets/draggable_sheet/dyn.dart';
 import 'package:PiliPlus/common/widgets/marquee.dart';
@@ -150,7 +151,8 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
                 onTap: () => plPlayerController.setAlwaysOnTop(!isAlwaysOnTop),
               );
             }),
-          if (isFullScreen || PlatformUtils.isDesktop)
+          if (!ReadOnlyPolicy.isPeaceMode &&
+              (isFullScreen || PlatformUtils.isDesktop))
             ComBtn(
               height: btnHeight,
               tooltip: '发弹幕',

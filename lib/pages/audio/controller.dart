@@ -680,7 +680,7 @@ class AudioController extends GetxController
                 }
               },
             ),
-          if (isUgc && isLogin)
+          if (!ReadOnlyPolicy.isPeaceMode && isUgc && isLogin)
             DialogOption(
               child: const Text('分享至消息', style: TextStyle(fontSize: 14)),
               onPressed: () {

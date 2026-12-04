@@ -228,10 +228,6 @@ class HeaderControl extends StatefulWidget {
   }
 
   static Future<bool> deleteDanmaku(int id, int cid) async {
-    if (ReadOnlyPolicy.isPeaceMode) {
-      SmartDialog.showToast(ReadOnlyPolicy.blockedMessage);
-      return false;
-    }
     final res = await DanmakuHttp.danmakuRecall(
       cid: cid,
       id: id,
@@ -760,19 +756,20 @@ class HeaderControlState extends State<HeaderControl>
                     leading: const Icon(Icons.info_outline, size: 20),
                     onTap: () => showPlayerInfo(context, player: player),
                   ),
-                ListTile(
-                  dense: true,
-                  onTap: () {
-                    if (!Accounts.main.isLogin) {
-                      SmartDialog.showToast('账号未登录');
-                      return;
-                    }
-                    Get.back();
-                    PageUtils.reportVideo(videoDetailCtr.aid);
-                  },
-                  leading: const Icon(Icons.error_outline, size: 20),
-                  title: const Text('举报', style: titleStyle),
-                ),
+                if (!ReadOnlyPolicy.isPeaceMode)
+                  ListTile(
+                    dense: true,
+                    onTap: () {
+                      if (!Accounts.main.isLogin) {
+                        SmartDialog.showToast('账号未登录');
+                        return;
+                      }
+                      Get.back();
+                      PageUtils.reportVideo(videoDetailCtr.aid);
+                    },
+                    leading: const Icon(Icons.error_outline, size: 20),
+                    title: const Text('举报', style: titleStyle),
+                  ),
               ],
             ),
           ),
@@ -1592,24 +1589,23 @@ class HeaderControlState extends State<HeaderControl>
                   ],
                 ),
               ),
-              if (!ReadOnlyPolicy.isPeaceMode)
-                if (item.content.selfSend)
-                  iconButton(
-                    onPressed: () => HeaderControl.deleteDanmaku(
-                      extra.id,
-                      plPlayerController.cid!,
-                    ).then((_) => item.expired = true),
-                    icon: const Icon(CustomIcons.player_dm_tip_recall),
-                  )
-                else
-                  iconButton(
-                    onPressed: () => HeaderControl.reportDanmaku(
-                      context,
-                      extra: extra,
-                      ctr: plPlayerController,
-                    ),
-                    icon: const Icon(CustomIcons.player_dm_tip_back),
+              if (item.content.selfSend)
+                iconButton(
+                  onPressed: () => HeaderControl.deleteDanmaku(
+                    extra.id,
+                    plPlayerController.cid!,
+                  ).then((_) => item.expired = true),
+                  icon: const Icon(CustomIcons.player_dm_tip_recall),
+                )
+              else if (!ReadOnlyPolicy.isPeaceMode)
+                iconButton(
+                  onPressed: () => HeaderControl.reportDanmaku(
+                    context,
+                    extra: extra,
+                    ctr: plPlayerController,
                   ),
+                  icon: const Icon(CustomIcons.player_dm_tip_back),
+                ),
             ],
           ),
         );
@@ -1935,60 +1931,58 @@ class HeaderControlState extends State<HeaderControl>
             title: title,
           ),
           if (showFSActionItem)
-            Row(
-              mainAxisAlignment: .end,
-              crossAxisAlignment: .start,
-              children: [
-                SizedBox(
-                  width: btnWidth,
-                  height: btnHeight,
-                  child: Obx(
-                    () => ActionItem(
-                      expand: false,
-                      icon: const Icon(
-                        FontAwesomeIcons.thumbsUp,
-                        color: Colors.white,
+            Obx(
+              () => Row(
+                mainAxisAlignment: .end,
+                crossAxisAlignment: .start,
+                children: [
+                  if (ReadOnlyPolicy.canLikeAndCoin) ...[
+                    SizedBox(
+                      width: btnWidth,
+                      height: btnHeight,
+                      child: ActionItem(
+                        expand: false,
+                        icon: const Icon(
+                          FontAwesomeIcons.thumbsUp,
+                          color: Colors.white,
+                        ),
+                        selectIcon: const Icon(FontAwesomeIcons.solidThumbsUp),
+                        selectStatus: introController.hasLike.value,
+                        semanticsLabel: '点赞',
+                        animation: introController.tripleAnimation,
+                        onStartTriple: () {
+                          plPlayerController.tripling = true;
+                          introController.onStartTriple();
+                        },
+                        onCancelTriple: ([bool isTapUp = false]) {
+                          plPlayerController
+                            ..tripling = false
+                            ..hideTaskControls();
+                          introController.onCancelTriple(isTapUp);
+                        },
                       ),
-                      selectIcon: const Icon(FontAwesomeIcons.solidThumbsUp),
-                      selectStatus: introController.hasLike.value,
-                      semanticsLabel: '点赞',
-                      animation: introController.tripleAnimation,
-                      onStartTriple: () {
-                        plPlayerController.tripling = true;
-                        introController.onStartTriple();
-                      },
-                      onCancelTriple: ([bool isTapUp = false]) {
-                        plPlayerController
-                          ..tripling = false
-                          ..hideTaskControls();
-                        introController.onCancelTriple(isTapUp);
-                      },
                     ),
-                  ),
-                ),
-                SizedBox(
-                  width: btnWidth,
-                  height: btnHeight,
-                  child: Obx(
-                    () => ActionItem(
-                      expand: false,
-                      animation: introController.tripleAnimation,
-                      icon: const Icon(
-                        FontAwesomeIcons.b,
-                        color: Colors.white,
+                    SizedBox(
+                      width: btnWidth,
+                      height: btnHeight,
+                      child: ActionItem(
+                        expand: false,
+                        animation: introController.tripleAnimation,
+                        icon: const Icon(
+                          FontAwesomeIcons.b,
+                          color: Colors.white,
+                        ),
+                        selectIcon: const Icon(FontAwesomeIcons.b),
+                        onTap: introController.actionCoinVideo,
+                        selectStatus: introController.hasCoin,
+                        semanticsLabel: '投币',
                       ),
-                      selectIcon: const Icon(FontAwesomeIcons.b),
-                      onTap: introController.actionCoinVideo,
-                      selectStatus: introController.hasCoin,
-                      semanticsLabel: '投币',
                     ),
-                  ),
-                ),
-                SizedBox(
-                  width: btnWidth,
-                  height: btnHeight,
-                  child: Obx(
-                    () => ActionItem(
+                  ],
+                  SizedBox(
+                    width: btnWidth,
+                    height: btnHeight,
+                    child: ActionItem(
                       expand: false,
                       animation: introController.tripleAnimation,
                       icon: const Icon(
@@ -2005,33 +1999,33 @@ class HeaderControlState extends State<HeaderControl>
                       semanticsLabel: '收藏',
                     ),
                   ),
-                ),
-                SizedBox(
-                  width: btnWidth,
-                  height: btnHeight,
-                  child: ActionItem(
-                    expand: false,
-                    icon: const Icon(CustomIcons.download, color: Colors.white),
-                    onTap: () => videoDetailCtr.onDownload(context),
-                    text: '缓存',
-                    semanticsLabel: '缓存',
-                  ),
-                ),
-                if (!ReadOnlyPolicy.isPeaceMode)
                   SizedBox(
                     width: btnWidth,
                     height: btnHeight,
                     child: ActionItem(
                       expand: false,
-                      icon: const Icon(
-                        FontAwesomeIcons.shareFromSquare,
-                        color: Colors.white,
-                      ),
-                      onTap: () => introController.actionShareVideo(context),
-                    semanticsLabel: '分享',
+                      icon: const Icon(CustomIcons.download, color: Colors.white),
+                      onTap: () => videoDetailCtr.onDownload(context),
+                      text: '缓存',
+                      semanticsLabel: '缓存',
+                    ),
                   ),
-                ),
-              ],
+                  if (!ReadOnlyPolicy.isPeaceMode)
+                    SizedBox(
+                      width: btnWidth,
+                      height: btnHeight,
+                      child: ActionItem(
+                        expand: false,
+                        icon: const Icon(
+                          FontAwesomeIcons.shareFromSquare,
+                          color: Colors.white,
+                        ),
+                        onTap: () => introController.actionShareVideo(context),
+                        semanticsLabel: '分享',
+                      ),
+                    ),
+                ],
+              ),
             ),
         ],
       ),

@@ -619,15 +619,16 @@ class _AudioPageState extends State<AudioPage> {
                   ),
                 ),
               ),
-              ListTile(
-                dense: true,
-                leading: const Icon(Icons.warning_amber_rounded, size: 20),
-                title: const Text('举报', style: TextStyle(fontSize: 14)),
-                onTap: () {
-                  Get.back();
-                  PageUtils.reportVideo(_controller.oid.toInt());
-                },
-              ),
+              if (!ReadOnlyPolicy.isPeaceMode)
+                ListTile(
+                  dense: true,
+                  leading: const Icon(Icons.warning_amber_rounded, size: 20),
+                  title: const Text('举报', style: TextStyle(fontSize: 14)),
+                  onTap: () {
+                    Get.back();
+                    PageUtils.reportVideo(_controller.oid.toInt());
+                  },
+                ),
               if (_controller.player case final player?) ...[
                 ListTile(
                   dense: true,
@@ -666,38 +667,36 @@ class _AudioPageState extends State<AudioPage> {
   Widget _buildActions(DetailItem audioItem) {
     return SizedBox(
       height: 48,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Obx(
-            () => ActionItem(
-              animation: _controller.tripleAnimation,
-              icon: const Icon(FontAwesomeIcons.thumbsUp),
-              selectIcon: const Icon(
-                FontAwesomeIcons.solidThumbsUp,
+      child: Obx(
+        () => Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (ReadOnlyPolicy.canLikeAndCoin) ...[
+              ActionItem(
+                animation: _controller.tripleAnimation,
+                icon: const Icon(FontAwesomeIcons.thumbsUp),
+                selectIcon: const Icon(
+                  FontAwesomeIcons.solidThumbsUp,
+                ),
+                selectStatus: _controller.hasLike.value,
+                semanticsLabel: '点赞',
+                text: NumUtils.numFormat(audioItem.stat.like),
+                onStartTriple: _controller.onStartTriple,
+                onCancelTriple: _controller.onCancelTriple,
               ),
-              selectStatus: _controller.hasLike.value,
-              semanticsLabel: '点赞',
-              text: NumUtils.numFormat(audioItem.stat.like),
-              onStartTriple: _controller.onStartTriple,
-              onCancelTriple: _controller.onCancelTriple,
-            ),
-          ),
-          Obx(
-            () => ActionItem(
-              animation: _controller.tripleAnimation,
-              icon: const Icon(FontAwesomeIcons.b),
-              selectIcon: const Icon(FontAwesomeIcons.b),
-              onTap: _controller.actionCoinVideo,
-              selectStatus: _controller.hasCoin,
-              semanticsLabel: '投币',
-              text: NumUtils.numFormat(
-                audioItem.stat.coin,
+              ActionItem(
+                animation: _controller.tripleAnimation,
+                icon: const Icon(FontAwesomeIcons.b),
+                selectIcon: const Icon(FontAwesomeIcons.b),
+                onTap: _controller.actionCoinVideo,
+                selectStatus: _controller.hasCoin,
+                semanticsLabel: '投币',
+                text: NumUtils.numFormat(
+                  audioItem.stat.coin,
+                ),
               ),
-            ),
-          ),
-          Obx(
-            () => ActionItem(
+            ],
+            ActionItem(
               animation: _controller.tripleAnimation,
               icon: const Icon(FontAwesomeIcons.star),
               selectIcon: const Icon(
@@ -714,43 +713,43 @@ class _AudioPageState extends State<AudioPage> {
                 audioItem.stat.favourite,
               ),
             ),
-          ),
-          ActionItem(
-            icon: const Icon(FontAwesomeIcons.comment),
-            onTap: _controller.showReply,
-            semanticsLabel: '评论',
-            text: NumUtils.numFormat(
-              audioItem.stat.reply,
-            ),
-          ),
-          if (!ReadOnlyPolicy.isPeaceMode)
             ActionItem(
-              icon: const Icon(
-                FontAwesomeIcons.shareFromSquare,
+              icon: const Icon(FontAwesomeIcons.comment),
+              onTap: _controller.showReply,
+              semanticsLabel: '评论',
+              text: NumUtils.numFormat(
+                audioItem.stat.reply,
               ),
-              onTap: () => _controller.actionShareVideo(context),
-            selectStatus: false,
-            semanticsLabel: '分享',
-            text: NumUtils.numFormat(
-              audioItem.stat.share,
             ),
-          ),
-          if (audioItem.associatedItem.hasOid() &&
-              audioItem.associatedItem.subId.isNotEmpty)
-            ActionItem(
-              icon: const Icon(FontAwesomeIcons.circlePlay),
-              onTap: () {
-                _controller.onPause();
-                PageUtils.toVideoPage(
-                  cid: audioItem.associatedItem.subId.first.toInt(),
-                  aid: audioItem.associatedItem.oid.toInt(),
-                );
-              },
-              selectStatus: false,
-              semanticsLabel: '看MV',
-              text: '看MV',
-            ),
-        ],
+            if (!ReadOnlyPolicy.isPeaceMode)
+              ActionItem(
+                icon: const Icon(
+                  FontAwesomeIcons.shareFromSquare,
+                ),
+                onTap: () => _controller.actionShareVideo(context),
+                selectStatus: false,
+                semanticsLabel: '分享',
+                text: NumUtils.numFormat(
+                  audioItem.stat.share,
+                ),
+              ),
+            if (audioItem.associatedItem.hasOid() &&
+                audioItem.associatedItem.subId.isNotEmpty)
+              ActionItem(
+                icon: const Icon(FontAwesomeIcons.circlePlay),
+                onTap: () {
+                  _controller.onPause();
+                  PageUtils.toVideoPage(
+                    cid: audioItem.associatedItem.subId.first.toInt(),
+                    aid: audioItem.associatedItem.oid.toInt(),
+                  );
+                },
+                selectStatus: false,
+                semanticsLabel: '看MV',
+                text: '看MV',
+              ),
+          ],
+        ),
       ),
     );
   }

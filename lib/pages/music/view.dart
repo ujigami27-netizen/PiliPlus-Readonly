@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:math';
 
+import 'package:PiliPlus/common/readonly_policy.dart';
 import 'package:PiliPlus/common/widgets/badge.dart';
 import 'package:PiliPlus/common/widgets/custom_icon.dart';
 import 'package:PiliPlus/common/widgets/flutter/refresh_indicator.dart';
@@ -257,90 +258,94 @@ class _MusicDetailPageState extends CommonDynPageState<MusicDetailPage> {
             ),
             child: replyButton,
           ),
-          Container(
-            decoration: BoxDecoration(
-              color: theme.colorScheme.surface,
-              border: Border(
-                top: BorderSide(
-                  color: theme.colorScheme.outline.withValues(
-                    alpha: 0.08,
-                  ),
-                ),
-              ),
-            ),
-            padding: EdgeInsets.only(bottom: padding.bottom),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [
-                // TODO
-                // Expanded(
-                //   child: textIconButton(
-                //     icon: FontAwesomeIcons.shareFromSquare,
-                //     text: '转发',
-                //     count: item.musicShares,
-                //     onPressed: () {
-                //       final data = controller.infoState.value.dataOrNull;
-                //       if (data != null) {
-                //         showModalBottomSheet(
-                //           context: context,
-                //           isScrollControlled: true,
-                //           useSafeArea: true,
-                //           builder: (context) => RepostPanel(
-                //             rid: controller.oid,
-                //             dynType: null,
-                //             pic: data.mvCover,
-                //             title: data.musicTitle,
-                //           ),
-                //         );
-                //       }
-                //     },
-                //   ),
-                // ),
-                Expanded(
-                  child: textIconButton(
-                    icon: CustomIcons.share_node,
-                    text: '分享',
-                    onPressed: () => ShareUtils.shareText(controller.shareUrl),
-                  ),
-                ),
-                Expanded(
-                  child: Builder(
-                    builder: (context) => textIconButton(
-                      icon: FontAwesomeIcons.thumbsUp,
-                      activatedIcon: FontAwesomeIcons.solidThumbsUp,
-                      text: '点赞',
-                      count: item.wishCount,
-                      status: item.wishListen ?? false,
-                      onPressed: () async {
-                        if (!Accounts.main.isLogin) {
-                          SmartDialog.showToast('请先登录');
-                          return;
-                        }
-                        final hasLike = item.wishListen ?? false;
-                        final res = await MusicHttp.wishUpdate(
-                          controller.musicId,
-                          hasLike,
-                        );
-                        if (res.isSuccess) {
-                          if (hasLike) {
-                            item.wishCount--;
-                          } else {
-                            item.wishCount++;
-                          }
-                          item.wishListen = !hasLike;
-                          if (context.mounted) {
-                            (context as Element).markNeedsBuild();
-                          }
-                        } else {
-                          res.toast();
-                        }
-                      },
+          if (!ReadOnlyPolicy.isPeaceMode || ReadOnlyPolicy.canLikeAndCoin)
+            Container(
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surface,
+                border: Border(
+                  top: BorderSide(
+                    color: theme.colorScheme.outline.withValues(
+                      alpha: 0.08,
                     ),
                   ),
                 ),
-              ],
+              ),
+              padding: EdgeInsets.only(bottom: padding.bottom),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceAround,
+                children: [
+                  // TODO
+                  // Expanded(
+                  //   child: textIconButton(
+                  //     icon: FontAwesomeIcons.shareFromSquare,
+                  //     text: '转发',
+                  //     count: item.musicShares,
+                  //     onPressed: () {
+                  //       final data = controller.infoState.value.dataOrNull;
+                  //       if (data != null) {
+                  //         showModalBottomSheet(
+                  //           context: context,
+                  //           isScrollControlled: true,
+                  //           useSafeArea: true,
+                  //           builder: (context) => RepostPanel(
+                  //             rid: controller.oid,
+                  //             dynType: null,
+                  //             pic: data.mvCover,
+                  //             title: data.musicTitle,
+                  //           ),
+                  //         );
+                  //       }
+                  //     },
+                  //   ),
+                  // ),
+                  if (!ReadOnlyPolicy.isPeaceMode)
+                    Expanded(
+                      child: textIconButton(
+                        icon: CustomIcons.share_node,
+                        text: '分享',
+                        onPressed: () =>
+                            ShareUtils.shareText(controller.shareUrl),
+                      ),
+                    ),
+                  if (ReadOnlyPolicy.canLikeAndCoin)
+                    Expanded(
+                      child: Builder(
+                        builder: (context) => textIconButton(
+                          icon: FontAwesomeIcons.thumbsUp,
+                          activatedIcon: FontAwesomeIcons.solidThumbsUp,
+                          text: '点赞',
+                          count: item.wishCount,
+                          status: item.wishListen ?? false,
+                          onPressed: () async {
+                            if (!Accounts.main.isLogin) {
+                              SmartDialog.showToast('请先登录');
+                              return;
+                            }
+                            final hasLike = item.wishListen ?? false;
+                            final res = await MusicHttp.wishUpdate(
+                              controller.musicId,
+                              hasLike,
+                            );
+                            if (res.isSuccess) {
+                              if (hasLike) {
+                                item.wishCount--;
+                              } else {
+                                item.wishCount++;
+                              }
+                              item.wishListen = !hasLike;
+                              if (context.mounted) {
+                                (context as Element).markNeedsBuild();
+                              }
+                            } else {
+                              res.toast();
+                            }
+                          },
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ),
-          ),
         ],
       ),
     );

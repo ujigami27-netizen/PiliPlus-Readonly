@@ -223,7 +223,7 @@ class PgcIntroController extends CommonIntroController {
                 );
               },
             ),
-          if (isLogin)
+          if (!ReadOnlyPolicy.isPeaceMode && isLogin)
             DialogOption(
               child: const Text(
                 '分享至消息',
