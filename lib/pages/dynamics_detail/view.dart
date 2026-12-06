@@ -551,86 +551,88 @@ class _DynamicDetailPageState extends CommonDynPageMultiState<DynamicDetailPage>
               ),
             ),
             padding: EdgeInsets.only(bottom: padding.bottom),
-            child: Row(
-              children: [
-                if (!ReadOnlyPolicy.isPeaceMode)
-                  Expanded(
-                    child: Builder(
-                      builder: (btnContext) {
-                        final forward = moduleStat?.forward;
-                      return textIconButton(
-                        icon: FontAwesomeIcons.shareFromSquare,
-                        text: '转发',
-                        stat: forward,
-                        onPressed: (_) => showModalBottomSheet(
-                          context: context,
-                          isScrollControlled: true,
-                          useSafeArea: true,
-                          builder: (context) => RepostPanel(
-                            item: dynItem,
-                            onSuccess: () {
-                              if (forward != null) {
-                                int count = forward.count ?? 0;
-                                forward.count = count + 1;
-                                if (btnContext.mounted) {
-                                  (btnContext as Element).markNeedsBuild();
-                                }
-                              }
-                            },
-                            replyInfo: (
-                              oid: controller.oid,
-                              replyType: controller.replyType,
+            child: Obx(
+              () => Row(
+                children: [
+                  if (!ReadOnlyPolicy.isPeaceMode)
+                    Expanded(
+                      child: Builder(
+                        builder: (btnContext) {
+                          final forward = moduleStat?.forward;
+                          return textIconButton(
+                            icon: FontAwesomeIcons.shareFromSquare,
+                            text: '转发',
+                            stat: forward,
+                            onPressed: (_) => showModalBottomSheet(
+                              context: context,
+                              isScrollControlled: true,
+                              useSafeArea: true,
+                              builder: (context) => RepostPanel(
+                                item: dynItem,
+                                onSuccess: () {
+                                  if (forward != null) {
+                                    int count = forward.count ?? 0;
+                                    forward.count = count + 1;
+                                    if (btnContext.mounted) {
+                                      (btnContext as Element).markNeedsBuild();
+                                    }
+                                  }
+                                },
+                                replyInfo: (
+                                  oid: controller.oid,
+                                  replyType: controller.replyType,
+                                ),
+                                mentionItem:
+                                    dynItem.modules.moduleAuthor?.mentionItem,
+                              ),
                             ),
-                            mentionItem:
-                                dynItem.modules.moduleAuthor?.mentionItem,
-                          ),
+                          );
+                        },
+                      ),
+                    ),
+                  if (!ReadOnlyPolicy.isPeaceMode)
+                    Expanded(
+                      child: textIconButton(
+                        icon: CustomIcons.share_node,
+                        text: '分享',
+                        stat: null,
+                        onPressed: (_) => ShareUtils.shareText(
+                          '${HttpString.opusBaseUrl}/${controller.dynItem.idStr}',
                         ),
-                      );
-                    },
-                  ),
-                ),
-                if (!ReadOnlyPolicy.isPeaceMode)
+                      ),
+                    ),
                   Expanded(
                     child: textIconButton(
-                      icon: CustomIcons.share_node,
-                      text: '分享',
-                    stat: null,
-                    onPressed: (_) => ShareUtils.shareText(
-                      '${HttpString.opusBaseUrl}/${controller.dynItem.idStr}',
+                      icon: FontAwesomeIcons.comment,
+                      text: '评论',
+                      stat: moduleStat?.comment,
+                      onPressed: _jumpToComment,
                     ),
                   ),
-                ),
-                Expanded(
-                  child: textIconButton(
-                    icon: FontAwesomeIcons.comment,
-                    text: '评论',
-                    stat: moduleStat?.comment,
-                    onPressed: _jumpToComment,
-                  ),
-                ),
-                if (ReadOnlyPolicy.canLikeAndCoin)
-                  Expanded(
-                    child: Builder(
-                      builder: (context) {
-                        return textIconButton(
-                          icon: FontAwesomeIcons.thumbsUp,
-                        activatedIcon: FontAwesomeIcons.solidThumbsUp,
-                        text: '点赞',
-                        stat: moduleStat?.like,
-                        onPressed: (iconColor) => RequestUtils.onLikeDynamic(
-                          dynItem,
-                          iconColor == primary,
-                          () {
-                            if (context.mounted) {
-                              (context as Element).markNeedsBuild();
-                            }
-                          },
-                        ),
-                      );
-                    },
-                  ),
-                ),
-              ],
+                  if (ReadOnlyPolicy.canLikeAndCoin)
+                    Expanded(
+                      child: Builder(
+                        builder: (context) {
+                          return textIconButton(
+                            icon: FontAwesomeIcons.thumbsUp,
+                            activatedIcon: FontAwesomeIcons.solidThumbsUp,
+                            text: '点赞',
+                            stat: moduleStat?.like,
+                            onPressed: (iconColor) => RequestUtils.onLikeDynamic(
+                              dynItem,
+                              iconColor == primary,
+                              () {
+                                if (context.mounted) {
+                                  (context as Element).markNeedsBuild();
+                                }
+                              },
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
         ],

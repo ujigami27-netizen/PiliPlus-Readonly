@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:PiliPlus/common/readonly_policy.dart';
 import 'package:PiliPlus/pages/video/pay_coins/view.dart';
 import 'package:PiliPlus/utils/global_data.dart';
 import 'package:PiliPlus/utils/platform_utils.dart';
@@ -35,6 +36,10 @@ mixin TripleMixin on GetxController, TickerProvider {
   void onPayCoin(int coin, bool coinWithLike);
 
   void actionCoinVideo() {
+    if (!ReadOnlyPolicy.canLikeAndCoin) {
+      SmartDialog.showToast(ReadOnlyPolicy.blockedMessage);
+      return;
+    }
     if (!isLogin) {
       SmartDialog.showToast('账号未登录');
       return;
@@ -91,6 +96,10 @@ mixin TripleMixin on GetxController, TickerProvider {
       : const Duration(milliseconds: 255);
 
   void onStartTriple() {
+    if (!ReadOnlyPolicy.canLikeAndCoin) {
+      SmartDialog.showToast(ReadOnlyPolicy.blockedMessage);
+      return;
+    }
     _timer ??= Timer(_duration, () {
       HapticFeedback.lightImpact();
       if (hasTriple) {

@@ -23,12 +23,53 @@ enum _NonPeaceDurationOption {
 /// - 切回平和模式：一键即刻生效；
 /// - 切换为非平和模式：必须通过风险警告、选择自动回弹策略并等待 10 秒冷静期倒计时；
 /// - 提供细分能力子开关与本次运行内存拦截诊断日志。
-class PeaceModePage extends StatelessWidget {
+class PeaceModePage extends StatefulWidget {
   const PeaceModePage({super.key});
+
+  @override
+  State<PeaceModePage> createState() => _PeaceModePageState();
+}
+
+class _PeaceModePageState extends State<PeaceModePage> {
+  Timer? _countdownTicker;
+
+  @override
+  void initState() {
+    super.initState();
+    _syncTicker();
+  }
+
+  @override
+  void dispose() {
+    _countdownTicker?.cancel();
+    super.dispose();
+  }
+
+  void _syncTicker() {
+    final needTicker =
+        !ReadOnlyPolicy.isPeaceMode &&
+        ReadOnlyPolicy.remainingNonPeaceDuration != null;
+    if (needTicker) {
+      _countdownTicker ??= Timer.periodic(const Duration(seconds: 1), (_) {
+        if (!mounted) return;
+        ReadOnlyPolicy.checkAutoRevert();
+        if (ReadOnlyPolicy.isPeaceMode ||
+            ReadOnlyPolicy.remainingNonPeaceDuration == null) {
+          _countdownTicker?.cancel();
+          _countdownTicker = null;
+        }
+        setState(() {});
+      });
+    } else {
+      _countdownTicker?.cancel();
+      _countdownTicker = null;
+    }
+  }
 
   Future<void> _handleTogglePeaceMode(BuildContext context, bool target) async {
     if (target) {
       ReadOnlyPolicy.setPeaceMode(true);
+      _syncTicker();
       SmartDialog.showToast('已切换回 PiliPeace 平和模式');
       return;
     }
@@ -43,6 +84,7 @@ class PeaceModePage extends StatelessWidget {
         duration: chosen.duration,
         revertOnRestart: chosen.revertOnRestart,
       );
+      _syncTicker();
       final suffix = switch (chosen) {
         _NonPeaceDurationOption.minutes15 => '，15 分钟后将自动恢复平和模式',
         _NonPeaceDurationOption.minutes30 => '，30 分钟后将自动恢复平和模式',
@@ -67,7 +109,11 @@ class PeaceModePage extends StatelessWidget {
     }
     final remaining = ReadOnlyPolicy.remainingNonPeaceDuration;
     if (remaining != null) {
-      final mins = (remaining.inSeconds / 60).ceil().clamp(1, 999);
+      final secs = remaining.inSeconds;
+      if (secs < 60) {
+        return '当前：非平和模式（约 ${secs.clamp(1, 59)} 秒后自动恢复平和模式）。';
+      }
+      final mins = (secs / 60).ceil().clamp(1, 999);
       return '当前：非平和模式（约 $mins 分钟后自动恢复平和模式）。';
     }
     return '当前：非平和模式（完整原版社交输出功能已开放）。';

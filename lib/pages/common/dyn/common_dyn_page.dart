@@ -377,22 +377,24 @@ mixin CommonDynPageMixin<T extends StatefulWidget>
     child: replyButton,
   );
 
-  Widget get replyButton => ReadOnlyPolicy.isPeaceMode
-      ? const SizedBox.shrink()
-      : FloatingActionButton(
-    heroTag: null,
-    onPressed: () {
-      try {
-        feedBack();
-        controller.onReply(
-          null,
-          oid: controller.oid,
-          replyType: controller.replyType,
-          mentionItem: controller.mentionItem,
-        );
-      } catch (_) {}
-    },
-    tooltip: '评论',
-    child: const Icon(Icons.reply),
+  Widget get replyButton => Obx(
+    () => ReadOnlyPolicy.isPeaceMode
+        ? const SizedBox.shrink()
+        : FloatingActionButton(
+            heroTag: null,
+            onPressed: () {
+              try {
+                feedBack();
+                controller.onReply(
+                  null,
+                  oid: controller.oid,
+                  replyType: controller.replyType,
+                  mentionItem: controller.mentionItem,
+                );
+              } catch (_) {}
+            },
+            tooltip: '评论',
+            child: const Icon(Icons.reply),
+          ),
   );
 }

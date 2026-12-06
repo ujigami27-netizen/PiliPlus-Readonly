@@ -1398,22 +1398,25 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
                   ),
                 ),
               ),
-            if (!ReadOnlyPolicy.isPeaceMode)
-              SizedBox(
-                height: 32,
-                child: TextButton(
-                  style: const ButtonStyle(
-                    padding: WidgetStatePropertyAll(.zero),
-                  ),
-                  onPressed: videoDetailController.showShootDanmakuSheet,
-                child: Text(
-                  '发弹幕',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
+            Obx(
+              () => ReadOnlyPolicy.isPeaceMode
+                  ? const SizedBox.shrink()
+                  : SizedBox(
+                      height: 32,
+                      child: TextButton(
+                        style: const ButtonStyle(
+                          padding: WidgetStatePropertyAll(.zero),
+                        ),
+                        onPressed: videoDetailController.showShootDanmakuSheet,
+                        child: Text(
+                          '发弹幕',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ),
             ),
             SizedBox.square(
               dimension: 38,

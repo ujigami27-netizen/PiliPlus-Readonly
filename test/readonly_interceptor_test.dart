@@ -253,16 +253,81 @@ void main() {
       }
     });
 
-    test('细分偏好子开关可动态收紧点赞三连与投票', () {
+    test('细分偏好子开关可动态收紧点赞三连（含音频 gRPC）与投票', () {
       ReadOnlyPolicy.setAllowLikeAndCoin(false);
       expect(ReadOnlyInterceptor.isBlockedPath('/x/v2/view/like'), isTrue);
       expect(
         ReadOnlyInterceptor.isBlockedPath('/x/web-interface/archive/like/triple'),
         isTrue,
       );
+      expect(
+        ReadOnlyInterceptor.isBlockedPath(
+          '/bilibili.app.listener.v1.Listener/ThumbUp',
+        ),
+        isTrue,
+      );
+      expect(
+        ReadOnlyInterceptor.isBlockedPath(
+          '/bilibili.app.listener.v1.Listener/TripleLike',
+        ),
+        isTrue,
+      );
+      expect(
+        ReadOnlyInterceptor.isBlockedPath(
+          '/bilibili.app.listener.v1.Listener/CoinAdd',
+        ),
+        isTrue,
+      );
 
       ReadOnlyPolicy.setAllowVote(false);
       expect(ReadOnlyInterceptor.isBlockedPath('/x/vote/do_vote'), isTrue);
+    });
+
+    test('FormData 载荷可正确解析关系操作、评论置顶与私信撤回参数', () {
+      expect(
+        ReadOnlyInterceptor.isBlockedPath(
+          '/x/v2/reply/top',
+          data: FormData.fromMap({'oid': 1, 'rpid': 2, 'action': 0}),
+        ),
+        isFalse,
+      );
+      expect(
+        ReadOnlyInterceptor.isBlockedPath(
+          '/x/v2/reply/top',
+          data: FormData.fromMap({'oid': 1, 'rpid': 2, 'action': 1}),
+        ),
+        isTrue,
+      );
+      expect(
+        ReadOnlyInterceptor.isBlockedPath(
+          '/web_im/v1/web_im/send_msg',
+          data: FormData.fromMap({'msg[msg_type]': 5}),
+        ),
+        isFalse,
+      );
+      expect(
+        ReadOnlyInterceptor.isBlockedPath(
+          '/web_im/v1/web_im/send_msg',
+          data: FormData.fromMap({'msg[msg_type]': 1}),
+        ),
+        isTrue,
+      );
+
+      ReadOnlyPolicy.setAllowFollow(false);
+      expect(
+        ReadOnlyInterceptor.isBlockedPath(
+          '/x/relation/modify',
+          data: FormData.fromMap({'fid': 1, 'act': 5}),
+        ),
+        isFalse,
+      );
+      expect(
+        ReadOnlyInterceptor.isBlockedPath(
+          '/x/relation/modify',
+          data: FormData.fromMap({'fid': 1, 'act': 1}),
+        ),
+        isTrue,
+      );
     });
 
     test('切换为非平和模式后完全放行原版接口，切回平和模式立即恢复拦截', () {

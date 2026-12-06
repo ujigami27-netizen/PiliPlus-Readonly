@@ -1824,20 +1824,23 @@ class HeaderControlState extends State<HeaderControl>
                         : const SizedBox.shrink(),
                   ),
                 if (!isPortrait || isFullScreen || PlatformUtils.isDesktop) ...[
-                  if (!ReadOnlyPolicy.isPeaceMode)
-                    SizedBox(
-                      width: btnWidth,
-                      height: btnHeight,
-                      child: IconButton(
-                        tooltip: '发弹幕',
-                      style: btnStyle,
-                      onPressed: videoDetailCtr.showShootDanmakuSheet,
-                      icon: const Icon(
-                        Icons.comment_outlined,
-                        size: 19,
-                        color: Colors.white,
-                      ),
-                    ),
+                  Obx(
+                    () => ReadOnlyPolicy.isPeaceMode
+                        ? const SizedBox.shrink()
+                        : SizedBox(
+                            width: btnWidth,
+                            height: btnHeight,
+                            child: IconButton(
+                              tooltip: '发弹幕',
+                              style: btnStyle,
+                              onPressed: videoDetailCtr.showShootDanmakuSheet,
+                              icon: const Icon(
+                                Icons.comment_outlined,
+                                size: 19,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
                   ),
                   SizedBox(
                     width: btnWidth,

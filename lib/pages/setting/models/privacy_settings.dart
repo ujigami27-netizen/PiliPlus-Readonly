@@ -49,7 +49,10 @@ List<SettingsModel> get privacySettings => [
     subtitle: '查看各个账号模式作用的API列表',
   ),
   NormalModel(
-    onTap: (context, setState) => Get.to(() => const PeaceModePage()),
+    onTap: (context, setState) async {
+      await Get.to(() => const PeaceModePage());
+      setState();
+    },
     leading: const Icon(Icons.shield_outlined),
     title: 'PiliPeace 平和模式',
     getSubtitle: () => ReadOnlyPolicy.isPeaceMode

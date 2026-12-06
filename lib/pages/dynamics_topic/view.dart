@@ -141,33 +141,35 @@ class _DynTopicPageState extends State<DynTopicPage>
           ),
         ),
       ),
-      fab: ReadOnlyPolicy.isPeaceMode
-          ? const SizedBox.shrink()
-          : SlideTransition(
-              position: fabAnimation,
-        child: Padding(
-          padding: .only(
-            right: kFloatingActionButtonMargin + padding.right,
-            bottom: kFloatingActionButtonMargin + padding.bottom,
-          ),
-          child: FloatingActionButton.extended(
-            onPressed: () {
-              if (_controller.isLogin) {
-                CreateDynPanel.onCreateDyn(
-                  context,
-                  topic: Pair(
-                    first: int.parse(_controller.topicId),
-                    second: _controller.topicName,
+      fab: Obx(
+        () => ReadOnlyPolicy.isPeaceMode
+            ? const SizedBox.shrink()
+            : SlideTransition(
+                position: fabAnimation,
+                child: Padding(
+                  padding: .only(
+                    right: kFloatingActionButtonMargin + padding.right,
+                    bottom: kFloatingActionButtonMargin + padding.bottom,
                   ),
-                );
-              } else {
-                SmartDialog.showToast('账号未登录');
-              }
-            },
-            icon: const Icon(CustomIcons.topic_tag, size: 20),
-            label: const Text('参与话题'),
-          ),
-        ),
+                  child: FloatingActionButton.extended(
+                    onPressed: () {
+                      if (_controller.isLogin) {
+                        CreateDynPanel.onCreateDyn(
+                          context,
+                          topic: Pair(
+                            first: int.parse(_controller.topicId),
+                            second: _controller.topicName,
+                          ),
+                        );
+                      } else {
+                        SmartDialog.showToast('账号未登录');
+                      }
+                    },
+                    icon: const Icon(CustomIcons.topic_tag, size: 20),
+                    label: const Text('参与话题'),
+                  ),
+                ),
+              ),
       ),
     );
   }

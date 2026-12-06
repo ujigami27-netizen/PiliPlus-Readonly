@@ -6,6 +6,7 @@ import 'package:PiliPlus/grpc/bilibili/im/type.pb.dart' show MsgType;
 import 'package:PiliPlus/utils/storage.dart';
 import 'package:PiliPlus/utils/storage_key.dart';
 import 'package:archive/archive.dart' show GZipDecoder;
+import 'package:dio/dio.dart' show FormData;
 import 'package:get/get.dart';
 
 /// 单条拦截规则组定义
@@ -252,7 +253,7 @@ abstract final class ReadOnlyPolicy {
     blockedLogs.insert(
       0,
       ReadOnlyBlockedLog(
-        time: DateTime.now(),
+        time: nowProvider(),
         method: method,
         path: path,
         ruleId: rule.id,
@@ -307,6 +308,9 @@ abstract final class ReadOnlyPolicy {
       '/pgc/review/action/dislike',
       '/x/topic/like',
       '/x/copyright-music-publicity/bgm/wish/update',
+      '/bilibili.app.listener.v1.Listener/ThumbUp',
+      '/bilibili.app.listener.v1.Listener/TripleLike',
+      '/bilibili.app.listener.v1.Listener/CoinAdd',
     ],
   );
 
@@ -523,6 +527,13 @@ abstract final class ReadOnlyPolicy {
     dynamic raw;
     if (data is Map) {
       raw = data[key];
+    } else if (data is FormData) {
+      for (final entry in data.fields) {
+        if (entry.key == key) {
+          raw = entry.value;
+          break;
+        }
+      }
     }
     raw ??= queryParameters?[key];
     if (raw is int) return raw;
@@ -532,7 +543,7 @@ abstract final class ReadOnlyPolicy {
 
   /// 识别是否为「撤回自己私信」请求（MsgType.EN_MSG_TYPE_DRAW_BACK = 5）。
   ///
-  /// 支持解析 gRPC 二进制帧（未压缩 / GZip 压缩）与普通表单/Map 参数；
+  /// 支持解析 gRPC 二进制帧（未压缩 / GZip 压缩）、FormData 与普通表单/Map 参数；
   /// 任何无法确认或解析异常的情况默认返回 false（安全优先，照常拦截）。
   static bool _isImDrawBackRequest(
     Object? data,
@@ -559,8 +570,17 @@ abstract final class ReadOnlyPolicy {
     if (data is Map) {
       final raw =
           data['msg[msg_type]'] ?? data['msg_type'] ?? data['msgType'];
-      final parsed = raw is int ? raw : (raw is String ? int.tryParse(raw) : null);
+      final parsed =
+          raw is int ? raw : (raw is String ? int.tryParse(raw) : null);
       if (parsed == imDrawBackMsgType) return true;
+    } else if (data is FormData) {
+      for (final entry in data.fields) {
+        if (entry.key == 'msg[msg_type]' ||
+            entry.key == 'msg_type' ||
+            entry.key == 'msgType') {
+          if (int.tryParse(entry.value) == imDrawBackMsgType) return true;
+        }
+      }
     }
     final qRaw = queryParameters?['msg[msg_type]'] ??
         queryParameters?['msg_type'] ??
