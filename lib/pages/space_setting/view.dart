@@ -1,10 +1,12 @@
 import 'dart:math';
 
+import 'package:PiliPlus/common/readonly_policy.dart';
 import 'package:PiliPlus/common/widgets/loading_widget/loading_widget.dart';
 import 'package:PiliPlus/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:PiliPlus/http/loading_state.dart';
 import 'package:PiliPlus/models_new/space_setting/privacy.dart';
 import 'package:PiliPlus/pages/space_setting/controller.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -99,9 +101,13 @@ class _SpaceSettingPageState extends State<SpaceSettingPage> {
     return Builder(
       builder: (context) {
         void onChanged([bool? value]) {
-          _controller.hasMod ??= true;
-
           value ??= !item.boolVal;
+          // 平和模式：只允许收紧隐私（关闭公开），防止误触把关注/收藏/投币等列表公开
+          if (value && !item.boolVal && ReadOnlyPolicy.isPeaceMode) {
+            SmartDialog.showToast('平和模式下仅允许关闭公开，开启公开请先切换至非平和模式');
+            return;
+          }
+          _controller.hasMod ??= true;
           item.value = item.isReverse
               ? value
                     ? 0

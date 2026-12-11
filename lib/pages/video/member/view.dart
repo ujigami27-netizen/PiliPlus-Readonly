@@ -338,11 +338,12 @@ class _HorizontalMemberPageState extends State<HorizontalMemberPage> {
         ),
       ),
       const SizedBox(height: 8),
-      Obx(
-        () => Row(
+      Obx(() {
+        final canFollow = ReadOnlyPolicy.canFollow;
+        return Row(
           spacing: 8,
           children: [
-            if (widget.mid == account.mid || ReadOnlyPolicy.canFollow)
+            if (widget.mid == account.mid || canFollow)
               Expanded(
                 child: FilledButton.tonal(
                   style: FilledButton.styleFrom(
@@ -403,8 +404,8 @@ class _HorizontalMemberPageState extends State<HorizontalMemberPage> {
               ),
             ),
           ],
-        ),
-      ),
+        );
+      }),
     ],
   );
 

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io' show exit, Platform;
 import 'dart:math' as math;
 
+import 'package:PiliPlus/common/readonly_policy.dart';
 import 'package:PiliPlus/pages/common/common_intro_controller.dart';
 import 'package:PiliPlus/pages/video/introduction/ugc/controller.dart';
 import 'package:PiliPlus/plugin/pl_player/controller.dart';
@@ -258,7 +259,9 @@ class PlayerFocus extends StatelessWidget {
           if (onSkipSegment?.call() ?? false) {
             return true;
           }
-          onSendDanmaku();
+          if (!ReadOnlyPolicy.isPeaceMode) {
+            onSendDanmaku();
+          }
           return true;
       }
 
@@ -292,8 +295,11 @@ class PlayerFocus extends StatelessWidget {
             return true;
 
           case LogicalKeyboardKey.keyG:
-            if (introController case final UgcIntroController ugcCtr) {
-              ugcCtr.actionRelationMod(context);
+            if (ReadOnlyPolicy.canFollow &&
+                introController is UgcIntroController) {
+              (introController as UgcIntroController).actionRelationMod(
+                context,
+              );
             }
             return true;
 

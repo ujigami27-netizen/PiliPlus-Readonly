@@ -427,6 +427,17 @@ abstract final class ReadOnlyPolicy {
         '/x/new-reserve/up/reserve/update',
       ],
     ),
+    ReadOnlyRuleGroup(
+      id: 'profile_write',
+      label: '修改公开个人资料（头像 / 昵称 / 签名 / 性别 / 生日）',
+      paths: <String>[
+        '/x/member/web/face/update',
+        '/x/member/app/uname/update',
+        '/x/member/app/sign/update',
+        '/x/member/app/sex/update',
+        '/x/member/app/birthday/update',
+      ],
+    ),
   ];
 
   /// 预留运行期扩展点：可按需追加自定义拦截路径（不写死）
@@ -722,8 +733,13 @@ abstract final class ReadOnlyPolicy {
           }
         }
       }
+      // 仅当唯一安装包未标注任何 ABI（通用包）时才回退，避免 32 位设备被引导下载 arm64 包
       if (apkAssets.length == 1) {
-        return apkAssets.first['browser_download_url'] as String;
+        final soleName = (apkAssets.first['name'] as String).toLowerCase();
+        const abiTokens = <String>['arm64', 'armv7', 'arm32', 'armeabi', 'x86'];
+        if (!abiTokens.any(soleName.contains)) {
+          return apkAssets.first['browser_download_url'] as String;
+        }
       }
       return null;
     }

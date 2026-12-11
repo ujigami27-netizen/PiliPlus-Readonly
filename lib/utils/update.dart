@@ -38,6 +38,12 @@ abstract final class Update {
         ),
       );
       final status = res.statusCode ?? 0;
+      if (status <= 0 || status >= 500) {
+        if (!isAuto) {
+          _showManualReleasesDialog('检查更新失败，请检查网络连接或直接前往 GitHub Releases 查看最新版。');
+        }
+        return;
+      }
       if (status == 401 || status == 403 || status == 404) {
         if (!isAuto) {
           _showManualReleasesDialog(

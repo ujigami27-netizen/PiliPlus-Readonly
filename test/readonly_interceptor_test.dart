@@ -465,6 +465,9 @@ void main() {
         'lib/pages/live_room/controller.dart',
         'lib/pages/whisper_detail/controller.dart',
         'lib/pages/video/introduction/ugc/widgets/triple_mixin.dart',
+        'lib/pages/member_profile/view.dart',
+        'lib/pages/space_setting/view.dart',
+        'lib/pages/video/widgets/player_focus.dart',
       ];
       for (final relPath in guardedFiles) {
         final file = File(relPath);
@@ -496,7 +499,11 @@ void main() {
       expect(ReadOnlyPolicy.forkRepo, forkCfg['repo']);
       expect(ReadOnlyPolicy.forkBranch, forkCfg['branch']);
       expect(ReadOnlyPolicy.upstreamRepo, upstreamCfg['repo']);
-      expect(ReadOnlyPolicy.upstreamBaseRelease, upstreamCfg['baseRelease']);
+      // 注意：不校验 upstreamBaseRelease 与配置一致。自动同步上游时只会更新
+      // readonly.config.json，该值由 CI 在构建期通过 --dart-define 注入；
+      // 若在此强制相等，每次上游发版都会使自动同步的守护单测必然失败。
+      expect(ReadOnlyPolicy.upstreamBaseRelease, isNotEmpty);
+      expect(upstreamCfg['baseRelease'], isA<String>());
       expect(ReadOnlyPolicy.allowForkUpdateCheck, isTrue);
       expect(ReadOnlyPolicy.allowUpstreamUpdateCheck, isFalse);
       expect(
@@ -585,6 +592,34 @@ void main() {
           supportedAbis: const <String>['arm64-v8a'],
         ),
         isNull,
+      );
+
+      // 仅支持 32 位的设备绝不能被回退到 arm64 安装包（否则会下载到无法安装的包）
+      expect(
+        ReadOnlyPolicy.pickForkReleaseAssetUrl(
+          sameCommitRelease,
+          platform: 'android',
+          supportedAbis: const <String>['armeabi-v7a', 'armeabi'],
+        ),
+        isNull,
+      );
+
+      // 未标注 ABI 的单一通用安装包允许作为回退
+      expect(
+        ReadOnlyPolicy.pickForkReleaseAssetUrl(
+          const <String, dynamic>{
+            'tag_name': 'v2.2.2',
+            'assets': <Map<String, dynamic>>[
+              <String, dynamic>{
+                'name': 'PiliPeace.apk',
+                'browser_download_url': 'https://example.com/PiliPeace.apk',
+              },
+            ],
+          },
+          platform: 'android',
+          supportedAbis: const <String>['armeabi-v7a'],
+        ),
+        'https://example.com/PiliPeace.apk',
       );
     });
 
@@ -725,9 +760,25 @@ void main() {
       final blockCommentReg = RegExp(r'/\*[\s\S]*?\*/');
       final lineCommentReg = RegExp(r'^\s*//.*$', multiLine: true);
       final reqWriteReg = RegExp(
-        r'Request\(\)\.(?:post|put|delete)\s*\(([^,]+)',
+        r'Request\(\)\s*\.(?:post|put|delete|patch)\s*(?:<[^>]*>)?\s*\(([^,]+)',
       );
       final apiRefReg = RegExp(r'\bApi\.(\w+)\b');
+
+      // 非 Api.* 形式的直接字面量写路径，验证其已被 ReadOnlyPolicy 拦截
+      const directProfilePaths = <String>[
+        '/x/member/web/face/update',
+        '/x/member/app/uname/update',
+        '/x/member/app/sign/update',
+        '/x/member/app/sex/update',
+        '/x/member/app/birthday/update',
+      ];
+      for (final p in directProfilePaths) {
+        expect(
+          ReadOnlyPolicy.matchBlockedRule(p)?.id,
+          'profile_write',
+          reason: '公开资料修改接口必须受 profile_write 规则拦截: $p',
+        );
+      }
 
       final uncovered = <String>[];
       final unexpectedNonApi = <String>[];
@@ -746,7 +797,11 @@ void main() {
           final firstArg = m.group(1)!.trim();
           final apiMatches = apiRefReg.allMatches(firstArg).toList();
           if (apiMatches.isEmpty) {
-            if (!firstArg.contains('SponsorBlockApi.')) {
+            final isKnownDirectProfile =
+                firstArg == "'/x/member/web/face/update'" ||
+                firstArg == r"'/x/member/app/${type.name}/update'";
+            if (!firstArg.contains('SponsorBlockApi.') &&
+                !isKnownDirectProfile) {
               unexpectedNonApi.add('$normPath: $firstArg');
             }
             continue;
@@ -773,6 +828,29 @@ void main() {
         unexpectedNonApi,
         isEmpty,
         reason: '发现未知非 Api.* 写请求调用，请审查: $unexpectedNonApi',
+      );
+
+      // 绕过 Request() 封装、直接用 dio 发写请求的调用不在上方穷举范围内，必须人工审查
+      final directDioWriteReg = RegExp(
+        r'\bdio\s*\.\s*(?:post|put|delete|patch)\s*(?:<[^>]*>)?\s*\(',
+      );
+      final directDioCallers = <String>[];
+      for (final entity in Directory('lib').listSync(recursive: true)) {
+        if (entity is! File || !entity.path.endsWith('.dart')) continue;
+        final normPath = entity.path.replaceAll('\\', '/');
+        if (normPath == 'lib/http/init.dart') continue;
+        final cleaned = entity
+            .readAsStringSync()
+            .replaceAll(blockCommentReg, '')
+            .replaceAll(lineCommentReg, '');
+        if (directDioWriteReg.hasMatch(cleaned)) {
+          directDioCallers.add(normPath);
+        }
+      }
+      expect(
+        directDioCallers,
+        isEmpty,
+        reason: '发现绕过 Request() 直接使用 dio 的写请求，请审查: $directDioCallers',
       );
       expect(
         uncovered,
@@ -864,6 +942,27 @@ void main() {
         uncovered,
         isEmpty,
         reason: '发现上游新增或未登记的 gRPC 端点，请审查并纳入拦截规则或白名单: $uncovered',
+      );
+
+      // 所有 gRPC 调用必须经由 GrpcUrl 常量，否则上方穷举会被绕过
+      final grpcCallReg = RegExp(
+        r'GrpcReq\.request\s*(?:<[^>]*>)?\s*\(\s*([^,]+)',
+      );
+      final inlineGrpcCalls = <String>[];
+      for (final entity in Directory('lib').listSync(recursive: true)) {
+        if (entity is! File || !entity.path.endsWith('.dart')) continue;
+        final normPath = entity.path.replaceAll('\\', '/');
+        for (final m in grpcCallReg.allMatches(entity.readAsStringSync())) {
+          final arg = m.group(1)!.trim();
+          if (!RegExp(r'^GrpcUrl\.\w+$').hasMatch(arg)) {
+            inlineGrpcCalls.add('$normPath: $arg');
+          }
+        }
+      }
+      expect(
+        inlineGrpcCalls,
+        isEmpty,
+        reason: '发现未使用 GrpcUrl 常量的 gRPC 调用，请审查: $inlineGrpcCalls',
       );
     });
 

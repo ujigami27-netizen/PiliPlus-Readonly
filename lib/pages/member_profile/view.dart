@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io' show File;
 
 import 'package:PiliPlus/common/constants.dart';
+import 'package:PiliPlus/common/readonly_policy.dart';
 import 'package:PiliPlus/common/widgets/image/network_img_layer.dart';
 import 'package:PiliPlus/common/widgets/loading_widget/loading_widget.dart';
 import 'package:PiliPlus/common/widgets/scaffold/simple_scaffold.dart';
@@ -119,6 +120,14 @@ class _EditProfilePageState extends State<EditProfilePage> {
         });
   }
 
+  void _guardProfileEdit(VoidCallback action) {
+    if (ReadOnlyPolicy.isPeaceMode) {
+      SmartDialog.showToast(ReadOnlyPolicy.blockedMessage);
+      return;
+    }
+    action();
+  }
+
   Widget _buildBody() {
     late final divider = Divider(
       height: 1,
@@ -149,17 +158,19 @@ class _EditProfilePageState extends State<EditProfilePage> {
                 src: response.face,
               ),
             ),
-            onTap: () => EasyThrottle.throttle(
-              'imagePicker',
-              const Duration(milliseconds: 500),
-              _pickImg,
+            onTap: () => _guardProfileEdit(
+              () => EasyThrottle.throttle(
+                'imagePicker',
+                const Duration(milliseconds: 500),
+                _pickImg,
+              ),
             ),
           ),
           divider,
           _item(
             title: '昵称',
             text: response.name,
-            onTap: () {
+            onTap: () => _guardProfileEdit(() {
               if (response.coins! < 6) {
                 SmartDialog.showToast('硬币不足');
               } else {
@@ -169,44 +180,49 @@ class _EditProfilePageState extends State<EditProfilePage> {
                   text: response.name!,
                 );
               }
-            },
+            }),
           ),
           divider,
           _item(
             title: '性别',
             text: _sex(response.sex!),
-            onTap: () => showDialog(
-              context: context,
-              builder: (context_) => _sexDialog(response.sex!),
+            onTap: () => _guardProfileEdit(
+              () => showDialog(
+                context: context,
+                builder: (context_) => _sexDialog(response.sex!),
+              ),
             ),
           ),
           divider,
           _item(
             title: '出生年月',
             text: response.birthday,
-            onTap: () =>
-                showDatePicker(
-                  context: context,
-                  initialDate: DateTime.parse(response.birthday!),
-                  firstDate: DateTime(0001, 1, 1),
-                  lastDate: DateTime.now(),
-                ).then((res) {
-                  if (res != null) {
-                    _update(
-                      type: ProfileType.birthday,
-                      datum: DateFormatUtils.longFormat.format(res),
-                    );
-                  }
-                }),
+            onTap: () => _guardProfileEdit(
+              () => showDatePicker(
+                context: context,
+                initialDate: DateTime.parse(response.birthday!),
+                firstDate: DateTime(0001, 1, 1),
+                lastDate: DateTime.now(),
+              ).then((res) {
+                if (res != null) {
+                  _update(
+                    type: ProfileType.birthday,
+                    datum: DateFormatUtils.longFormat.format(res),
+                  );
+                }
+              }),
+            ),
           ),
           divider,
           _item(
             title: '个性签名',
             text: response.sign,
-            onTap: () => _editDialog(
-              type: ProfileType.sign,
-              title: '个性签名',
-              text: response.sign ?? '',
+            onTap: () => _guardProfileEdit(
+              () => _editDialog(
+                type: ProfileType.sign,
+                title: '个性签名',
+                text: response.sign ?? '',
+              ),
             ),
           ),
           divider1,
