@@ -2,6 +2,7 @@ import 'dart:async' show Timer;
 import 'dart:convert' show jsonDecode;
 
 import 'package:PiliPlus/common/constants.dart';
+import 'package:PiliPlus/common/readonly_policy.dart';
 import 'package:PiliPlus/common/widgets/button/icon_button.dart';
 import 'package:PiliPlus/common/widgets/loading_widget/loading_widget.dart';
 import 'package:PiliPlus/common/widgets/selection_text.dart';
@@ -144,8 +145,7 @@ class _LogsPageState extends State<LogsPage> {
                 child: const Text('复制日志'),
               ),
               PopupMenuItem(
-                onTap: () =>
-                    PageUtils.launchURL('${Constants.sourceCodeUrl}/issues'),
+                onTap: () => PageUtils.launchURL(ReadOnlyPolicy.forkIssuesUrl),
                 child: const Text('错误反馈'),
               ),
               PopupMenuItem(

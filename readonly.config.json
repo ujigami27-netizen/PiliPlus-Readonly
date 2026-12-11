@@ -2,6 +2,10 @@
   "appName": "PiliPeace",
   "description": "安静看视频的 B 站平和只读客户端（基于 PiliPlus，支持冷静期可逆切换）",
   "policyVersion": "v5.0",
+  "fork": {
+    "repo": "ujigami27-netizen/PiliPlus-Readonly",
+    "branch": "readonly"
+  },
   "upstream": {
     "repo": "bggRGjQaUbCoE/PiliPlus",
     "branch": "main",

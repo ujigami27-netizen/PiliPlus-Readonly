@@ -1,12 +1,11 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:PiliPlus/pages/setting/peace_mode_page.dart';
-import 'package:PiliPlus/common/readonly_policy.dart';
 import 'package:PiliPlus/build_config.dart';
 import 'package:PiliPlus/common/assets.dart';
-import 'package:PiliPlus/common/constants.dart';
+import 'package:PiliPlus/common/readonly_policy.dart';
 import 'package:PiliPlus/common/style.dart';
+import 'package:PiliPlus/pages/setting/peace_mode_page.dart';
 import 'package:PiliPlus/common/widgets/dialog/dialog.dart';
 import 'package:PiliPlus/common/widgets/dialog/export_import.dart';
 import 'package:PiliPlus/common/widgets/dialog/simple_dialog_option.dart';
@@ -144,6 +143,7 @@ class _AboutPageState extends State<AboutPage> {
                 ? null
                 : () => Utils.copyText(currentVersion),
             title: const Text('当前版本'),
+            subtitle: Text('点击检查 PiliPeace 更新', style: subTitleStyle),
             leading: const Icon(Icons.commit_outlined),
             trailing: Text(
               '$currentVersion (PiliPeace)',
@@ -166,7 +166,7 @@ Commit Hash: ${BuildConfig.commitHash}''',
             ),
             leading: const Icon(Icons.info_outline),
             onTap: () => PageUtils.launchURL(
-              '${Constants.sourceCodeUrl}/commit/${BuildConfig.commitHash}',
+              ReadOnlyPolicy.forkCommitUrl(BuildConfig.commitHash),
             ),
             onLongPress: () => Utils.copyText(BuildConfig.commitHash),
             onSecondaryTap: PlatformUtils.isMobile
@@ -179,10 +179,17 @@ Commit Hash: ${BuildConfig.commitHash}''',
             color: theme.colorScheme.outlineVariant,
           ),
           ListTile(
-            onTap: () => PageUtils.launchURL(Constants.sourceCodeUrl),
+            onTap: () => PageUtils.launchURL(ReadOnlyPolicy.forkRepoUrl),
             leading: const Icon(Icons.code),
-            title: const Text('Source Code'),
-            subtitle: Text(Constants.sourceCodeUrl, style: subTitleStyle),
+            title: const Text('PiliPeace 项目主页'),
+            subtitle: Text(ReadOnlyPolicy.forkRepoUrl, style: subTitleStyle),
+          ),
+          ListTile(
+            onTap: () => PageUtils.launchURL(ReadOnlyPolicy.forkReleasesUrl),
+            leading: const Icon(Icons.new_releases_outlined),
+            title: const Text('版本发布页 (Releases)'),
+            subtitle: Text('前往 GitHub 查看历史版本与安装包', style: subTitleStyle),
+            trailing: Icon(Icons.arrow_forward, size: 16, color: outline),
           ),
           if (Platform.isAndroid)
             ListTile(
@@ -192,11 +199,21 @@ Commit Hash: ${BuildConfig.commitHash}''',
               trailing: Icon(Icons.arrow_forward, size: 16, color: outline),
             ),
           ListTile(
-            onTap: () =>
-                PageUtils.launchURL('${Constants.sourceCodeUrl}/issues'),
+            onTap: () => PageUtils.launchURL(ReadOnlyPolicy.forkIssuesUrl),
             leading: const Icon(Icons.feedback_outlined),
             title: const Text('问题反馈'),
+            subtitle: Text('提交至 PiliPeace 仓库 Issues', style: subTitleStyle),
             trailing: Icon(Icons.arrow_forward, size: 16, color: outline),
+          ),
+          ListTile(
+            onTap: () => PageUtils.launchURL(ReadOnlyPolicy.upstreamRepoUrl),
+            leading: const Icon(Icons.account_tree_outlined),
+            title: const Text('上游项目致谢'),
+            subtitle: Text(
+              '基于 PiliPlus ${ReadOnlyPolicy.upstreamBaseRelease} (GPL-3.0)',
+              style: subTitleStyle,
+            ),
+            trailing: Icon(Icons.open_in_new, size: 16, color: outline),
           ),
           ListTile(
             onTap: () => Get.toNamed('/logs'),

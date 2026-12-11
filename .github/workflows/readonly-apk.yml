@@ -52,7 +52,21 @@ jobs:
         run: pwsh lib/scripts/patch.ps1 android
 
       - name: Set version and dart-define
-        run: pwsh lib/scripts/build.ps1 android
+        run: |
+          pwsh lib/scripts/build.ps1 android
+          python3 - <<'PY'
+          import json, os
+          cfg = json.load(open('readonly.config.json', encoding='utf-8'))
+          rel = json.load(open('pili_release.json', encoding='utf-8'))
+          # 自动跟随当前 GitHub 仓库与分支（未来改名为 PiliPeace 时零改动生效）
+          rel['PILIPEACE_REPO'] = os.environ.get('GITHUB_REPOSITORY') or cfg.get('fork', {}).get('repo', 'ujigami27-netizen/PiliPlus-Readonly')
+          rel['PILIPEACE_BRANCH'] = os.environ.get('GITHUB_REF_NAME') or cfg.get('fork', {}).get('branch', cfg.get('readonlyBranch', 'readonly'))
+          rel['PILIPEACE_UPSTREAM_REPO'] = cfg.get('upstream', {}).get('repo', 'bggRGjQaUbCoE/PiliPlus')
+          rel['PILIPEACE_UPSTREAM_BASE'] = cfg.get('upstream', {}).get('baseRelease', '2.2.1')
+          with open('pili_release.json', 'w', encoding='utf-8') as f:
+              json.dump(rel, f, ensure_ascii=False, separators=(',', ':'))
+          print('Injected PiliPeace dart-define metadata:', {k: rel[k] for k in rel if k.startswith('PILIPEACE_')})
+          PY
 
       - name: Pub get
         run: flutter pub get
@@ -123,11 +137,12 @@ jobs:
         run: |
           TAG="${{ steps.meta.outputs.tag }}"
           APK="${{ steps.meta.outputs.apk_name }}"
+          UPSTREAM_BASE=$(python3 -c "import json; print(json.load(open('readonly.config.json', encoding='utf-8'))['upstream']['baseRelease'])")
           COMMIT_MSG=$(git log -1 --pretty=%s)
           NOTES=$(cat <<EOF
           ### PiliPeace 自动构建
 
-          安静看视频的 B 站平和只读客户端（基于 PiliPlus \`2.2.1\`，支持冷静期可逆切换平和 / 非平和模式）。
+          安静看视频的 B 站平和只读客户端（基于 PiliPlus \`${UPSTREAM_BASE}\`，支持冷静期可逆切换平和 / 非平和模式，应用内检查更新已接入本独立 Fork 仓库）。
 
           - **版本**：\`${{ steps.meta.outputs.pub_ver }}\`
           - **提交**：\`${{ steps.meta.outputs.short_sha }}\` — ${COMMIT_MSG}

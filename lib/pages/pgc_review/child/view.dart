@@ -307,9 +307,10 @@ class _PgcReviewChildPageState extends State<PgcReviewChildPage>
                   item.content!,
                   style: const TextStyle(height: 1.75),
                 ),
-              Builder(
-                builder: (context) {
-                  final Color color = theme.colorScheme.outline;
+              if (ReadOnlyPolicy.canLikeAndCoin)
+                Builder(
+                  builder: (context) {
+                    final Color color = theme.colorScheme.outline;
                   final Color primary = theme.colorScheme.primary;
                   final ButtonStyle style = TextButton.styleFrom(
                     padding: EdgeInsets.zero,

@@ -1,3 +1,4 @@
+import 'package:PiliPlus/common/readonly_policy.dart';
 import 'package:PiliPlus/common/skeleton/video_card_h.dart';
 import 'package:PiliPlus/common/sliver_single_child_delegate.dart';
 import 'package:PiliPlus/common/style.dart';
@@ -337,69 +338,72 @@ class _HorizontalMemberPageState extends State<HorizontalMemberPage> {
         ),
       ),
       const SizedBox(height: 8),
-      Row(
-        spacing: 8,
-        children: [
-          Expanded(
-            child: FilledButton.tonal(
-              style: FilledButton.styleFrom(
-                backgroundColor: memberInfoModel.isFollowed == true
-                    ? colorScheme.onInverseSurface
-                    : null,
-                foregroundColor: memberInfoModel.isFollowed == true
-                    ? colorScheme.outline
-                    : null,
-                padding: EdgeInsets.zero,
-                tapTargetSize: .shrinkWrap,
-                visualDensity: const VisualDensity(vertical: -2),
+      Obx(
+        () => Row(
+          spacing: 8,
+          children: [
+            if (widget.mid == account.mid || ReadOnlyPolicy.canFollow)
+              Expanded(
+                child: FilledButton.tonal(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: memberInfoModel.isFollowed == true
+                        ? colorScheme.onInverseSurface
+                        : null,
+                    foregroundColor: memberInfoModel.isFollowed == true
+                        ? colorScheme.outline
+                        : null,
+                    padding: EdgeInsets.zero,
+                    tapTargetSize: .shrinkWrap,
+                    visualDensity: const VisualDensity(vertical: -2),
+                  ),
+                  onPressed: () {
+                    if (widget.mid == account.mid) {
+                      Get.toNamed('/editProfile');
+                    } else {
+                      if (!account.isLogin) {
+                        SmartDialog.showToast('账号未登录');
+                        return;
+                      }
+                      RequestUtils.actionRelationMod(
+                        context: context,
+                        mid: widget.mid,
+                        isFollow: memberInfoModel.isFollowed ?? false,
+                        afterMod: (attribute) {
+                          _controller
+                            ..userState.value.data.isFollowed = attribute != 0
+                            ..userState.refresh();
+                        },
+                      );
+                    }
+                  },
+                  child: Text(
+                    widget.mid == account.mid
+                        ? '编辑资料'
+                        : memberInfoModel.isFollowed == true
+                        ? '已关注'
+                        : '关注',
+                    maxLines: 1,
+                    style: const TextStyle(fontSize: 14),
+                  ),
+                ),
               ),
-              onPressed: () {
-                if (widget.mid == account.mid) {
-                  Get.toNamed('/editProfile');
-                } else {
-                  if (!account.isLogin) {
-                    SmartDialog.showToast('账号未登录');
-                    return;
-                  }
-                  RequestUtils.actionRelationMod(
-                    context: context,
-                    mid: widget.mid,
-                    isFollow: memberInfoModel.isFollowed ?? false,
-                    afterMod: (attribute) {
-                      _controller
-                        ..userState.value.data.isFollowed = attribute != 0
-                        ..userState.refresh();
-                    },
-                  );
-                }
-              },
-              child: Text(
-                widget.mid == account.mid
-                    ? '编辑资料'
-                    : memberInfoModel.isFollowed == true
-                    ? '已关注'
-                    : '关注',
-                maxLines: 1,
-                style: const TextStyle(fontSize: 14),
+            Expanded(
+              child: OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  padding: EdgeInsets.zero,
+                  tapTargetSize: .shrinkWrap,
+                  visualDensity: const VisualDensity(vertical: -2),
+                ),
+                onPressed: () => Get.toNamed('/member?mid=${widget.mid}'),
+                child: const Text(
+                  '查看主页',
+                  maxLines: 1,
+                  style: TextStyle(fontSize: 14),
+                ),
               ),
             ),
-          ),
-          Expanded(
-            child: OutlinedButton(
-              style: OutlinedButton.styleFrom(
-                padding: EdgeInsets.zero,
-                tapTargetSize: .shrinkWrap,
-                visualDensity: const VisualDensity(vertical: -2),
-              ),
-              onPressed: () => Get.toNamed('/member?mid=${widget.mid}'),
-              child: const Text(
-                '查看主页',
-                maxLines: 1,
-                style: TextStyle(fontSize: 14),
-              ),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     ],
   );

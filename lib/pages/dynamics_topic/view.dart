@@ -261,33 +261,35 @@ class _DynTopicPageState extends State<DynTopicPage>
                     ),
                   ),
                   const Spacer(),
-                  OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                      side: BorderSide(
-                        width: 1,
-                        color: colorScheme.outline.withValues(alpha: 0.2),
+                  if (ReadOnlyPolicy.canLikeAndCoin) ...[
+                    OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        side: BorderSide(
+                          width: 1,
+                          color: colorScheme.outline.withValues(alpha: 0.2),
+                        ),
+                        foregroundColor: _controller.isLike.value
+                            ? null
+                            : colorScheme.onSurfaceVariant,
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        visualDensity: const VisualDensity(
+                          horizontal: -4,
+                          vertical: -4,
+                        ),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       ),
-                      foregroundColor: _controller.isLike.value
-                          ? null
-                          : colorScheme.onSurfaceVariant,
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      visualDensity: const VisualDensity(
-                        horizontal: -4,
-                        vertical: -4,
+                      onPressed: _controller.onLike,
+                      icon: _controller.isLike.value
+                          ? const Icon(FontAwesomeIcons.solidThumbsUp, size: 13)
+                          : const Icon(FontAwesomeIcons.thumbsUp, size: 13),
+                      label: Text(
+                        NumUtils.numFormat(response.topicItem!.like),
+                        style: const TextStyle(fontSize: 13),
+                        textScaler: TextScaler.noScaling,
                       ),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     ),
-                    onPressed: _controller.onLike,
-                    icon: _controller.isLike.value
-                        ? const Icon(FontAwesomeIcons.solidThumbsUp, size: 13)
-                        : const Icon(FontAwesomeIcons.thumbsUp, size: 13),
-                    label: Text(
-                      NumUtils.numFormat(response.topicItem!.like),
-                      style: const TextStyle(fontSize: 13),
-                      textScaler: TextScaler.noScaling,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
+                    const SizedBox(width: 10),
+                  ],
                   OutlinedButton.icon(
                     style: OutlinedButton.styleFrom(
                       side: BorderSide(

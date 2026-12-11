@@ -1,35 +1,334 @@
-name: Check Upstream PiliPlus Updates
+name: Auto Sync Upstream PiliPlus
 
 on:
   workflow_dispatch:
+    inputs:
+      target_ref:
+        description: '可选：指定上游 tag 或 commit（留空则自动拉取上游最新正式 Release）'
+        required: false
+        type: string
+        default: ''
+      auto_merge:
+        description: '全部校验通过后是否自动合并 PR 到 readonly 分支并触发构建发布'
+        required: false
+        type: boolean
+        default: false
   schedule:
-    # 每周一 03:00 UTC 检查一次上游是否有新版本
-    - cron: '0 3 * * 1'
+    # 每周一与周四 03:00 UTC 自动检查上游新版并尝试无冲突同步
+    - cron: '0 3 * * 1,4'
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  actions: write
+
+concurrency:
+  group: sync-upstream-piliplus
+  cancel-in-progress: false
 
 jobs:
-  check:
+  sync:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      - name: Checkout readonly branch
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
-      - name: Compare with Upstream Release
+      - name: Check upstream release & attempt merge
+        id: merge
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          UPSTREAM_REPO=$(python3 -c "import json; print(json.load(open('readonly.config.json'))['upstream']['repo'])")
-          BASE_REL=$(python3 -c "import json; print(json.load(open('readonly.config.json'))['upstream']['baseRelease'])")
-          LATEST_TAG=$(curl -sS "https://api.github.com/repos/${UPSTREAM_REPO}/releases/latest" \
-            | python3 -c "import sys,json; print(json.load(sys.stdin).get('tag_name','unknown'))")
-          echo "Upstream repo: ${UPSTREAM_REPO}"
-          echo "Current base release: ${BASE_REL}"
-          echo "Latest upstream release: ${LATEST_TAG}"
-          {
-            echo "## 上游 PiliPlus 版本检查"
-            echo "- **上游仓库**：\`${UPSTREAM_REPO}\`"
-            echo "- **当前只读版基线**：\`${BASE_REL}\`"
-            echo "- **上游最新版本**：\`${LATEST_TAG}\`"
-            if [ "$LATEST_TAG" != "$BASE_REL" ] && [ "$LATEST_TAG" != "v${BASE_REL}" ]; then
-              echo "- **状态**：检测到上游有新版本，可参考 \`docs/上游同步指南.md\` 并运行 \`./scripts/sync_upstream.sh\` 评估合并。"
+          set -euo pipefail
+          UPSTREAM_REPO=$(python3 -c "import json; print(json.load(open('readonly.config.json', encoding='utf-8'))['upstream']['repo'])")
+          UPSTREAM_BRANCH=$(python3 -c "import json; print(json.load(open('readonly.config.json', encoding='utf-8'))['upstream']['branch'])")
+          BASE_REL=$(python3 -c "import json; print(json.load(open('readonly.config.json', encoding='utf-8'))['upstream']['baseRelease'])")
+          BASE_COMMIT=$(python3 -c "import json; print(json.load(open('readonly.config.json', encoding='utf-8'))['upstream']['baseCommit'])")
+          READONLY_BRANCH=$(python3 -c "import json; c=json.load(open('readonly.config.json', encoding='utf-8')); print(c.get('fork', {}).get('branch', c.get('readonlyBranch', 'readonly')))")
+
+          CUSTOM_REF="${{ github.event.inputs.target_ref }}"
+          if [ -n "$CUSTOM_REF" ]; then
+            TARGET_TAG="$CUSTOM_REF"
+            TARGET_REF="$CUSTOM_REF"
+          else
+            TARGET_TAG=$(curl -sS -H "Accept: application/vnd.github+json" \
+              "https://api.github.com/repos/${UPSTREAM_REPO}/releases/latest" \
+              | python3 -c "import sys,json; d=json.load(sys.stdin); print(d.get('tag_name',''))")
+            TARGET_REF="$TARGET_TAG"
+          fi
+
+          echo "upstream_repo=$UPSTREAM_REPO" >> "$GITHUB_OUTPUT"
+          echo "base_release=$BASE_REL" >> "$GITHUB_OUTPUT"
+          echo "readonly_branch=$READONLY_BRANCH" >> "$GITHUB_OUTPUT"
+          echo "target_tag=$TARGET_TAG" >> "$GITHUB_OUTPUT"
+
+          if [ -z "$TARGET_TAG" ]; then
+            echo "status=api_error" >> "$GITHUB_OUTPUT"
+            echo "无法获取上游最新 Release 信息。" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          if [ -z "$CUSTOM_REF" ] && { [ "$TARGET_TAG" = "$BASE_REL" ] || [ "$TARGET_TAG" = "v${BASE_REL}" ]; }; then
+            echo "status=up_to_date" >> "$GITHUB_OUTPUT"
+            {
+              echo "## 上游 PiliPlus 自动跟随检查"
+              echo "- **上游仓库**：\`${UPSTREAM_REPO}\`"
+              echo "- **当前基线**：\`${BASE_REL}\`"
+              echo "- **上游最新正式版**：\`${TARGET_TAG}\`"
+              echo "- **结论**：当前已与上游最新版本对齐，无需同步。"
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git remote remove upstream >/dev/null 2>&1 || true
+          git remote add upstream "https://github.com/${UPSTREAM_REPO}.git"
+          git fetch upstream --tags
+          git fetch upstream "$UPSTREAM_BRANCH"
+
+          TARGET_COMMIT=$(git rev-parse "${TARGET_REF}^{commit}")
+          echo "target_commit=$TARGET_COMMIT" >> "$GITHUB_OUTPUT"
+
+          if git merge-base --is-ancestor "$TARGET_COMMIT" HEAD; then
+            echo "status=up_to_date" >> "$GITHUB_OUTPUT"
+            echo "目标提交 \`${TARGET_COMMIT}\` 已包含在当前分支历史中，无需重复合并。" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          SAFE_TAG=$(echo "$TARGET_TAG" | tr '/: ' '---')
+          SYNC_BRANCH="sync/upstream-${SAFE_TAG}"
+          echo "sync_branch=$SYNC_BRANCH" >> "$GITHUB_OUTPUT"
+
+          # 计算重叠修改文件，便于报告与排查
+          git diff --name-only "${BASE_COMMIT}..HEAD" | sort -u > /tmp/ro_files.txt || true
+          git diff --name-only "${BASE_COMMIT}..${TARGET_COMMIT}" | sort -u > /tmp/up_files.txt || true
+          comm -12 /tmp/ro_files.txt /tmp/up_files.txt > /tmp/overlap_files.txt || true
+          OVERLAP_COUNT=$(wc -l < /tmp/overlap_files.txt | tr -d ' ')
+          echo "overlap_count=$OVERLAP_COUNT" >> "$GITHUB_OUTPUT"
+
+          git checkout -B "$SYNC_BRANCH"
+
+          set +e
+          git merge --no-edit --no-ff "$TARGET_COMMIT" -m "chore: 同步上游 PiliPlus ${TARGET_TAG}"
+          MERGE_CODE=$?
+          set -e
+
+          if [ "$MERGE_CODE" -ne 0 ]; then
+            git diff --name-only --diff-filter=U > /tmp/conflict_files.txt || true
+            git merge --abort || true
+            echo "status=conflict" >> "$GITHUB_OUTPUT"
+
+            CONFLICT_MD=$(sed 's/^/- `/' /tmp/conflict_files.txt | sed 's/$/`/')
+            OVERLAP_MD=$(sed 's/^/- `/' /tmp/overlap_files.txt | sed 's/$/`/')
+            ISSUE_TITLE="上游同步需人工处理冲突: PiliPlus ${TARGET_TAG}"
+            ISSUE_BODY=$(cat <<EOF
+          检测到上游 **${UPSTREAM_REPO}** 发布新版本 \`${TARGET_TAG}\`（\`${TARGET_COMMIT:0:10}\`），自动合并存在代码冲突，已安全中止，未修改 \`${READONLY_BRANCH}\` 分支。
+
+          ### 冲突文件清单
+          ${CONFLICT_MD:-（未能提取）}
+
+          ### 改动重叠文件（共 ${OVERLAP_COUNT} 个）
+          ${OVERLAP_MD:-无}
+
+          ### 建议处理步骤
+          \`\`\`bash
+          ./scripts/sync_upstream.sh ${TARGET_TAG}
+          git checkout -b ${SYNC_BRANCH}
+          git merge ${TARGET_TAG}
+          # 解决冲突后运行两道硬门槛：
+          flutter analyze --no-fatal-infos --no-fatal-warnings
+          flutter test test/readonly_interceptor_test.dart
+          \`\`\`
+          EOF
+            )
+
+            gh label create upstream-sync --color "0E8A16" --description "上游 PiliPlus 自动同步跟踪" >/dev/null 2>&1 || true
+            EXISTING_ISSUE=$(gh issue list --state open --label upstream-sync --search "\"${TARGET_TAG}\" in:title" --json number -q '.[0].number' || true)
+            if [ -n "$EXISTING_ISSUE" ]; then
+              gh issue comment "$EXISTING_ISSUE" --body "$ISSUE_BODY"
             else
-              echo "- **状态**：当前已与上游最新版本对齐。"
+              gh issue create --title "$ISSUE_TITLE" --label upstream-sync --body "$ISSUE_BODY"
             fi
-          } >> "$GITHUB_STEP_SUMMARY"
+
+            {
+              echo "## 上游 PiliPlus 自动跟随结果：存在合并冲突"
+              echo "- **目标版本**：\`${TARGET_TAG}\` (\`${TARGET_COMMIT:0:10}\`)"
+              echo "- **冲突文件数**：$(wc -l < /tmp/conflict_files.txt | tr -d ' ')"
+              echo "- **处理方式**：已自动创建/更新 \`upstream-sync\` Issue，未污染 \`${READONLY_BRANCH}\` 分支。"
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          # 无冲突合并成功，同步更新 readonly.config.json 中的上游基线字段
+          CLEAN_REL="${TARGET_TAG#v}"
+          python3 - "$CLEAN_REL" "$TARGET_COMMIT" <<'PY'
+          import json, sys
+          rel, commit = sys.argv[1], sys.argv[2]
+          path = 'readonly.config.json'
+          with open(path, 'r', encoding='utf-8') as f:
+              data = json.load(f)
+          data['upstream']['baseRelease'] = rel
+          data['upstream']['baseCommit'] = commit
+          with open(path, 'w', encoding='utf-8') as f:
+              json.dump(data, f, ensure_ascii=False, indent=2)
+              f.write('\n')
+          PY
+
+          if ! git diff --quiet readonly.config.json; then
+            git add readonly.config.json
+            git commit -m "chore: 更新上游基线至 PiliPlus ${TARGET_TAG}"
+          fi
+
+          echo "status=merged" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Java (for validation)
+        if: steps.merge.outputs.status == 'merged'
+        uses: actions/setup-java@v5
+        with:
+          distribution: zulu
+          java-version: "17"
+
+      - name: Set up Flutter (matching merged pubspec.yaml)
+        if: steps.merge.outputs.status == 'merged'
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version-file: pubspec.yaml
+          cache: false
+
+      - name: Run PiliPeace verification gates (patch + analyze + exhaustive guard tests)
+        id: verify
+        if: steps.merge.outputs.status == 'merged'
+        run: |
+          set +e
+          pwsh lib/scripts/patch.ps1 android > /tmp/verify.log 2>&1
+          PATCH_CODE=$?
+          flutter pub get >> /tmp/verify.log 2>&1
+          PUB_CODE=$?
+          flutter analyze --no-fatal-infos --no-fatal-warnings >> /tmp/verify.log 2>&1
+          ANALYZE_CODE=$?
+
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends libgtk-3-dev libx11-dev libxi-dev
+          sudo apt-get clean
+          sudo rm -rf /var/lib/apt/lists/*
+          flutter test --no-pub test/readonly_interceptor_test.dart >> /tmp/verify.log 2>&1
+          TEST_CODE=$?
+          set -e
+
+          echo "patch_code=$PATCH_CODE" >> "$GITHUB_OUTPUT"
+          echo "pub_code=$PUB_CODE" >> "$GITHUB_OUTPUT"
+          echo "analyze_code=$ANALYZE_CODE" >> "$GITHUB_OUTPUT"
+          echo "test_code=$TEST_CODE" >> "$GITHUB_OUTPUT"
+
+          tail -n 120 /tmp/verify.log || true
+
+          if [ "$PATCH_CODE" -eq 0 ] && [ "$PUB_CODE" -eq 0 ] && [ "$ANALYZE_CODE" -eq 0 ] && [ "$TEST_CODE" -eq 0 ]; then
+            echo "passed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "passed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Open PR or report guard failure
+        if: steps.merge.outputs.status == 'merged'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VAR_AUTO_MERGE: ${{ vars.PILIPEACE_AUTO_MERGE_UPSTREAM }}
+        run: |
+          set -euo pipefail
+          SYNC_BRANCH="${{ steps.merge.outputs.sync_branch }}"
+          READONLY_BRANCH="${{ steps.merge.outputs.readonly_branch }}"
+          TARGET_TAG="${{ steps.merge.outputs.target_tag }}"
+          TARGET_COMMIT="${{ steps.merge.outputs.target_commit }}"
+          UPSTREAM_REPO="${{ steps.merge.outputs.upstream_repo }}"
+          OVERLAP_COUNT="${{ steps.merge.outputs.overlap_count }}"
+          PASSED="${{ steps.verify.outputs.passed }}"
+
+          git push -f origin "$SYNC_BRANCH"
+
+          if [ "$PASSED" != "true" ]; then
+            LOG_TAIL=$(tail -n 80 /tmp/verify.log || true)
+            ISSUE_TITLE="上游同步未通过安全守护门禁: PiliPlus ${TARGET_TAG}"
+            ISSUE_BODY=$(cat <<EOF
+          上游 **${UPSTREAM_REPO}** 新版本 \`${TARGET_TAG}\`（\`${TARGET_COMMIT:0:10}\`）已无冲突合并至临时分支 \`${SYNC_BRANCH}\`，但在 PiliPeace 自动化守护门禁中未通过（可能上游新增了未登记的 POST/gRPC 写接口、修改了受控入口，或触发编译/分析告警），**已阻止自动合并**。
+
+          - patch: \`${{ steps.verify.outputs.patch_code }}\`
+          - pub get: \`${{ steps.verify.outputs.pub_code }}\`
+          - flutter analyze: \`${{ steps.verify.outputs.analyze_code }}\`
+          - exhaustive guard tests: \`${{ steps.verify.outputs.test_code }}\`
+
+          <details>
+          <summary>校验日志尾部输出</summary>
+
+          \`\`\`
+          ${LOG_TAIL}
+          \`\`\`
+          </details>
+          EOF
+            )
+            gh label create upstream-sync --color "0E8A16" --description "上游 PiliPlus 自动同步跟踪" >/dev/null 2>&1 || true
+            EXISTING_ISSUE=$(gh issue list --state open --label upstream-sync --search "\"${TARGET_TAG}\" in:title" --json number -q '.[0].number' || true)
+            if [ -n "$EXISTING_ISSUE" ]; then
+              gh issue comment "$EXISTING_ISSUE" --body "$ISSUE_BODY"
+            else
+              gh issue create --title "$ISSUE_TITLE" --label upstream-sync --body "$ISSUE_BODY"
+            fi
+            {
+              echo "## 上游 PiliPlus 自动跟随结果：守护门禁拦截（保护生效）"
+              echo "- **目标版本**：\`${TARGET_TAG}\`"
+              echo "- **临时分支**：\`${SYNC_BRANCH}\`"
+              echo "- **状态**：未通过 analyze 或穷举防回归单测，已建 Issue 提醒人工审查新接口/改动。"
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          PR_TITLE="chore: 同步上游 PiliPlus ${TARGET_TAG}"
+          PR_BODY=$(cat <<EOF
+          自动同步上游 **${UPSTREAM_REPO}** 正式版本 \`${TARGET_TAG}\`（提交 \`${TARGET_COMMIT:0:10}\`）。
+
+          ### 自动化校验结果（全部通过）
+          - ✅ 无冲突合并（改动重叠文件数：${OVERLAP_COUNT}）
+          - ✅ \`readonly.config.json\` 基线已更新
+          - ✅ \`patch.ps1 android\` 与 \`flutter pub get\` 通过
+          - ✅ \`flutter analyze --no-fatal-infos --no-fatal-warnings\` 0 Error
+          - ✅ \`flutter test test/readonly_interceptor_test.dart\` 全部通过（含全库 HTTP POST / gRPC 写接口穷举防回归守护）
+
+          上游发布说明：https://github.com/${UPSTREAM_REPO}/releases/tag/${TARGET_TAG}
+          EOF
+          )
+
+          EXISTING_PR=$(gh pr list --state open --head "$SYNC_BRANCH" --base "$READONLY_BRANCH" --json number -q '.[0].number' || true)
+          if [ -n "$EXISTING_PR" ]; then
+            gh pr edit "$EXISTING_PR" --title "$PR_TITLE" --body "$PR_BODY"
+            PR_NUM="$EXISTING_PR"
+          else
+            PR_URL=$(gh pr create --base "$READONLY_BRANCH" --head "$SYNC_BRANCH" --title "$PR_TITLE" --body "$PR_BODY")
+            PR_NUM=$(echo "$PR_URL" | awk -F'/' '{print $NF}')
+          fi
+
+          SHOULD_AUTO_MERGE="false"
+          if [ "${{ github.event.inputs.auto_merge }}" = "true" ] || [ "$VAR_AUTO_MERGE" = "true" ]; then
+            SHOULD_AUTO_MERGE="true"
+          fi
+
+          if [ "$SHOULD_AUTO_MERGE" = "true" ]; then
+            gh pr merge "$PR_NUM" --merge --delete-branch
+            # 默认 GITHUB_TOKEN 合并 PR 不会级联触发 push workflow，显式派发发版流水线
+            gh workflow run readonly-apk.yml --ref "$READONLY_BRANCH" -f publish_release=true || true
+            {
+              echo "## 上游 PiliPlus 自动跟随结果：已自动合并并触发构建发布"
+              echo "- **目标版本**：\`${TARGET_TAG}\`"
+              echo "- **PR**：#${PR_NUM}（已自动合并至 \`${READONLY_BRANCH}\`）"
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            {
+              echo "## 上游 PiliPlus 自动跟随结果：全绿 PR 已就绪"
+              echo "- **目标版本**：\`${TARGET_TAG}\`"
+              echo "- **PR**：#${PR_NUM}（合并后自动触发 \`Build PiliPeace APK\` 构建并发布 Release）"
+              echo "- **提示**：如需定期任务全自动合入发版，可在仓库 Settings → Variables 中设置 \`PILIPEACE_AUTO_MERGE_UPSTREAM=true\`。"
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi

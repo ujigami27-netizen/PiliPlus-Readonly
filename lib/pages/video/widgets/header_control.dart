@@ -1555,10 +1555,11 @@ class HeaderControlState extends State<HeaderControl>
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Builder(
-                builder: (context) => Stack(
-                  clipBehavior: Clip.none,
-                  children: [
+              if (ReadOnlyPolicy.canLikeAndCoin)
+                Builder(
+                  builder: (context) => Stack(
+                    clipBehavior: Clip.none,
+                    children: [
                     iconButton(
                       onPressed: () async {
                         if (await HeaderControl.likeDanmaku(

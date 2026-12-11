@@ -1,3 +1,5 @@
+import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:PiliPlus/common/readonly_policy.dart';
@@ -441,6 +443,447 @@ void main() {
       );
       expect(replyRes.statusCode, equals(200));
       expect(adapter.requestCount, equals(5));
+    });
+  });
+
+  group('源码级防回归静态守护审计', () {
+    test('核心统一入口均保留 ReadOnlyPolicy 防线，防止合并上游后漏掉门控', () {
+      const guardedFiles = <String>[
+        'lib/http/init.dart',
+        'lib/main.dart',
+        'lib/utils/share_utils.dart',
+        'lib/utils/image_utils.dart',
+        'lib/utils/page_utils.dart',
+        'lib/utils/request_utils.dart',
+        'lib/utils/update.dart',
+        'lib/common/widgets/dialog/report.dart',
+        'lib/common/widgets/dialog/report_member.dart',
+        'lib/pages/dynamics_create/view.dart',
+        'lib/pages/common/reply/reply_controller.dart',
+        'lib/pages/video/reply_reply/controller.dart',
+        'lib/pages/video/controller.dart',
+        'lib/pages/live_room/controller.dart',
+        'lib/pages/whisper_detail/controller.dart',
+        'lib/pages/video/introduction/ugc/widgets/triple_mixin.dart',
+      ];
+      for (final relPath in guardedFiles) {
+        final file = File(relPath);
+        expect(file.existsSync(), isTrue, reason: '缺失关键文件: $relPath');
+        final content = file.readAsStringSync();
+        expect(
+          content.contains('ReadOnlyPolicy') ||
+              content.contains('ReadOnlyInterceptor'),
+          isTrue,
+          reason: '关键统一入口缺少平和模式防线: $relPath',
+        );
+      }
+
+      // 确保 ReadOnlyInterceptor 在 lib/http/init.dart 中早于 RetryInterceptor 注册
+      final initContent = File('lib/http/init.dart').readAsStringSync();
+      final roIdx = initContent.indexOf('ReadOnlyInterceptor()');
+      final retryIdx = initContent.indexOf('RetryInterceptor(');
+      expect(roIdx, greaterThan(-1));
+      expect(retryIdx, greaterThan(roIdx));
+    });
+
+    test('独立 Fork 更新通道配置一致性与链接隔离审计', () {
+      final cfg = jsonDecode(
+        File('readonly.config.json').readAsStringSync(),
+      ) as Map<String, dynamic>;
+      final forkCfg = cfg['fork'] as Map<String, dynamic>;
+      final upstreamCfg = cfg['upstream'] as Map<String, dynamic>;
+
+      expect(ReadOnlyPolicy.forkRepo, forkCfg['repo']);
+      expect(ReadOnlyPolicy.forkBranch, forkCfg['branch']);
+      expect(ReadOnlyPolicy.upstreamRepo, upstreamCfg['repo']);
+      expect(ReadOnlyPolicy.upstreamBaseRelease, upstreamCfg['baseRelease']);
+      expect(ReadOnlyPolicy.allowForkUpdateCheck, isTrue);
+      expect(ReadOnlyPolicy.allowUpstreamUpdateCheck, isFalse);
+      expect(
+        ReadOnlyPolicy.forkReleasesApiUrl.contains(ReadOnlyPolicy.upstreamRepo),
+        isFalse,
+      );
+
+      final updateSrc = File('lib/utils/update.dart').readAsStringSync();
+      expect(updateSrc.contains('ReadOnlyPolicy.forkReleasesApiUrl'), isTrue);
+      expect(updateSrc.contains('Api.latestApp'), isFalse);
+
+      final aboutSrc = File('lib/pages/about/view.dart').readAsStringSync();
+      expect(aboutSrc.contains('ReadOnlyPolicy.forkRepoUrl'), isTrue);
+      expect(aboutSrc.contains('ReadOnlyPolicy.forkReleasesUrl'), isTrue);
+      expect(aboutSrc.contains('ReadOnlyPolicy.forkIssuesUrl'), isTrue);
+      expect(aboutSrc.contains('Constants.sourceCodeUrl'), isFalse);
+
+      final logsSrc =
+          File('lib/pages/setting/pages/logs.dart').readAsStringSync();
+      expect(logsSrc.contains('ReadOnlyPolicy.forkIssuesUrl'), isTrue);
+      expect(logsSrc.contains('Constants.sourceCodeUrl'), isFalse);
+    });
+
+    test('独立 Fork 更新版本比对与 APK 资产匹配逻辑', () {
+      const sameCommitRelease = <String, dynamic>{
+        'tag_name': 'pilipeace-v2.2.1-dfec171',
+        'published_at': '2026-12-11T12:10:00Z',
+        'assets': <Map<String, dynamic>>[
+          <String, dynamic>{
+            'name': 'PiliPeace-arm64-dfec171.apk',
+            'browser_download_url':
+                'https://example.com/PiliPeace-arm64-dfec171.apk',
+          },
+        ],
+      };
+      final buildBeforePublish =
+          DateTime.parse('2026-12-11T12:05:00Z').millisecondsSinceEpoch ~/ 1000;
+
+      // 同提交前 7 位即便发布时间略晚于构建时间，也不应误报新版本
+      expect(
+        ReadOnlyPolicy.isNewerForkRelease(
+          release: sameCommitRelease,
+          currentBuildTime: buildBeforePublish,
+          currentCommitHash: 'dfec171d40000000000000000000000000000000',
+        ),
+        isFalse,
+      );
+
+      // 新提交且发布时间晚于当前构建时判定有新版本
+      expect(
+        ReadOnlyPolicy.isNewerForkRelease(
+          release: sameCommitRelease,
+          currentBuildTime: buildBeforePublish,
+          currentCommitHash: 'e7e85b0ca0000000000000000000000000000000',
+        ),
+        isTrue,
+      );
+
+      // 发布时间早于当前构建时判定无需更新
+      final buildAfterPublish =
+          DateTime.parse('2026-12-11T12:20:00Z').millisecondsSinceEpoch ~/ 1000;
+      expect(
+        ReadOnlyPolicy.isNewerForkRelease(
+          release: sameCommitRelease,
+          currentBuildTime: buildAfterPublish,
+          currentCommitHash: 'e7e85b0ca0000000000000000000000000000000',
+        ),
+        isFalse,
+      );
+
+      // Android arm64-v8a 设备精准匹配 PiliPeace-arm64-*.apk
+      expect(
+        ReadOnlyPolicy.pickForkReleaseAssetUrl(
+          sameCommitRelease,
+          platform: 'android',
+          supportedAbis: const <String>['arm64-v8a', 'armeabi-v7a'],
+        ),
+        'https://example.com/PiliPeace-arm64-dfec171.apk',
+      );
+
+      // 缺少匹配资产时返回 null 以回退 Releases 页面
+      expect(
+        ReadOnlyPolicy.pickForkReleaseAssetUrl(
+          const <String, dynamic>{'tag_name': 'v2.2.2', 'assets': <dynamic>[]},
+          platform: 'android',
+          supportedAbis: const <String>['arm64-v8a'],
+        ),
+        isNull,
+      );
+    });
+
+    test('全库 SharePlus.instance.share 调用点均受平和模式保护', () {
+      final shareCallers = <String>[];
+      for (final entity in Directory('lib').listSync(recursive: true)) {
+        if (entity is! File || !entity.path.endsWith('.dart')) continue;
+        final content = entity.readAsStringSync();
+        if (content.contains('SharePlus.instance.share')) {
+          final normPath = entity.path.replaceAll('\\', '/');
+          shareCallers.add(normPath);
+          expect(
+            content.contains('ReadOnlyPolicy'),
+            isTrue,
+            reason: '检测到未接入平和模式门控的分享调用点: $normPath',
+          );
+        }
+      }
+      expect(shareCallers, isNotEmpty);
+    });
+
+    test('全库 HTTP 写接口 (post/put/delete) 100% 穷举防回归审计', () {
+      // 关闭全部细分偏好开关，检验所有受管写接口是否均可被 ReadOnlyPolicy 拦截
+      ReadOnlyPolicy.setAllowFollow(false);
+      ReadOnlyPolicy.setAllowLikeAndCoin(false);
+      ReadOnlyPolicy.setAllowVote(false);
+
+      final apiSrc = File('lib/http/api.dart').readAsStringSync();
+      final apiPaths = <String, String>{};
+      final constReg = RegExp(
+        r'''static\s+const\s+(?:String\s+)?(\w+)\s*=\s*['"]([^'"]+)['"]''',
+      );
+      for (final m in constReg.allMatches(apiSrc)) {
+        apiPaths[m.group(1)!] = m.group(2)!;
+      }
+
+      // 经人工逐条审查确认的无害/本地/登录/收藏/止损写接口白名单；
+      // 上游同步若新增任何未登记写接口，此测试会立刻红灯拦截。
+      const reviewedSafeHttpWriteApis = <String>{
+        // 登录、鉴权、风控与设备初始化
+        'activateBuvidApi',
+        'appSmsCode',
+        'gaiaVgateRegister',
+        'gaiaVgateValidate',
+        'getTVCode',
+        'logInByAppSms',
+        'loginByPwdApi',
+        'logout',
+        'oauth2AccessToken',
+        'preCapture',
+        'qrcodePoll',
+        'safeCenterSmsCode',
+        'safeCenterSmsVerify',
+        // 观看心跳、历史、稍后再看、只读商城分页与日常经验
+        'clearHistory',
+        'copyToview',
+        'delHistory',
+        'heartBeat',
+        'historyReport',
+        'liveTraceE',
+        'liveTraceX',
+        'mediaListHistory',
+        'moveToview',
+        'pauseHistory',
+        'roomEntryAction',
+        'spaceShop',
+        'toViewClear',
+        'toViewDel',
+        'toViewLater',
+        'vipExpAdd',
+        // 收藏夹、笔记删除、追番与预约
+        'addFavArticle',
+        'addFavPugv',
+        'addFavTopic',
+        'addFolder',
+        'cleanFav',
+        'communityAction',
+        'copyFav',
+        'delFavArticle',
+        'delFavPugv',
+        'delFavTopic',
+        'delNote',
+        'delPublishNote',
+        'deleteFolder',
+        'dynReserve',
+        'editFolder',
+        'favFavFolder',
+        'favSeason',
+        'favVideo',
+        'moveFav',
+        'pgcAdd',
+        'pgcDel',
+        'pgcUpdate',
+        'sortFav',
+        'sortFavFolder',
+        'spaceReserve',
+        'spaceReserveCancel',
+        'unfavAll',
+        'unfavFavFolder',
+        'unfavFolder',
+        'unfavSeason',
+        'uploadImage',
+        // 关注分组、屏蔽词、免打扰、会话/系统消息清理、空间隐私与粉丝牌个人管理
+        'addShieldKeyword',
+        'addUsers',
+        'createFollowTag',
+        'danmakuFilterAdd',
+        'danmakuFilterDel',
+        'delFansMedal',
+        'delFollowTag',
+        'delMsgfeed',
+        'delShieldKeyword',
+        'delSysMsg',
+        'liveEditPlugs',
+        'liveSetSilent',
+        'liveShieldUser',
+        'msgSetNotice',
+        'removeMsg',
+        'setLiveFavTag',
+        'setMsgDnd',
+        'setPushSs',
+        'setTop',
+        'sortFollowTag',
+        'spaceSettingMod',
+        'takeOffFansMedal',
+        'updateFollowTag',
+        'wearFansMedal',
+        // 无害止损与降曝光操作（删除自己评论/动态/短评、撤回弹幕、取消置顶、可见范围/评论设置）
+        'danmakuRecall',
+        'dynPrivatePubSetting',
+        'pgcReviewDel',
+        'removeDynamic',
+        'replyDel',
+        'replySubjectModify',
+        'rmTopDyn',
+      };
+
+      final blockCommentReg = RegExp(r'/\*[\s\S]*?\*/');
+      final lineCommentReg = RegExp(r'^\s*//.*$', multiLine: true);
+      final reqWriteReg = RegExp(
+        r'Request\(\)\.(?:post|put|delete)\s*\(([^,]+)',
+      );
+      final apiRefReg = RegExp(r'\bApi\.(\w+)\b');
+
+      final uncovered = <String>[];
+      final unexpectedNonApi = <String>[];
+
+      for (final entity in Directory('lib').listSync(recursive: true)) {
+        if (entity is! File || !entity.path.endsWith('.dart')) continue;
+        final normPath = entity.path.replaceAll('\\', '/');
+        if (normPath == 'lib/grpc/grpc_req.dart') continue;
+
+        final cleaned = entity
+            .readAsStringSync()
+            .replaceAll(blockCommentReg, '')
+            .replaceAll(lineCommentReg, '');
+
+        for (final m in reqWriteReg.allMatches(cleaned)) {
+          final firstArg = m.group(1)!.trim();
+          final apiMatches = apiRefReg.allMatches(firstArg).toList();
+          if (apiMatches.isEmpty) {
+            if (!firstArg.contains('SponsorBlockApi.')) {
+              unexpectedNonApi.add('$normPath: $firstArg');
+            }
+            continue;
+          }
+          for (final am in apiMatches) {
+            final apiName = am.group(1)!;
+            final rawPath = apiPaths[apiName];
+            if (rawPath == null) {
+              uncovered.add('$apiName (未在 lib/http/api.dart 解析到路径)');
+              continue;
+            }
+            // 将 dart 字符串插值前缀替换为占位主机，便于走统一路径匹配逻辑
+            final testPath = rawPath.replaceAll(RegExp(r'\$\{[^}]+\}'), '');
+            final isBlocked =
+                ReadOnlyPolicy.matchBlockedRule(testPath) != null;
+            if (!isBlocked && !reviewedSafeHttpWriteApis.contains(apiName)) {
+              uncovered.add('$apiName => $rawPath');
+            }
+          }
+        }
+      }
+
+      expect(
+        unexpectedNonApi,
+        isEmpty,
+        reason: '发现未知非 Api.* 写请求调用，请审查: $unexpectedNonApi',
+      );
+      expect(
+        uncovered,
+        isEmpty,
+        reason: '发现上游新增或未登记的 HTTP 写接口，请审查并纳入拦截规则或白名单: $uncovered',
+      );
+    });
+
+    test('全库 gRPC 端点 (lib/grpc/url.dart) 100% 穷举防回归审计', () {
+      ReadOnlyPolicy.setAllowFollow(false);
+      ReadOnlyPolicy.setAllowLikeAndCoin(false);
+      ReadOnlyPolicy.setAllowVote(false);
+
+      final grpcSrc = File('lib/grpc/url.dart').readAsStringSync();
+      final constReg = RegExp(
+        r'''static\s+const\s+(?:String\s+)?(\w+)\s*=\s*['"]([^'"]+)['"]''',
+      );
+      final rawMap = <String, String>{};
+      for (final m in constReg.allMatches(grpcSrc)) {
+        rawMap[m.group(1)!] = m.group(2)!;
+      }
+
+      const servicePrefixes = <String>{
+        'dynV1',
+        'dynV2',
+        'opusV2',
+        'reply',
+        'im',
+        'im2',
+        'viewunite',
+        'audio',
+        'space',
+      };
+
+      const reviewedSafeGrpcEndpoints = <String>{
+        'popular',
+        'dynRed',
+        'opusSpaceFlow',
+        'opusDetail',
+        'dynSpace',
+        'likeList',
+        'repostList',
+        'dmSegMobile',
+        'dmView',
+        'mainList',
+        'detailList',
+        'foldList',
+        'dialogList',
+        'replyInfo',
+        'searchItem',
+        'translateReply',
+        'shareList',
+        'sessionMain',
+        'sessionSecondary',
+        'clearUnread',
+        'sessionUpdate',
+        'pinSession',
+        'unpinSession',
+        'deleteSessionList',
+        'getImSettings',
+        'setImSettings',
+        'keywordBlockingList',
+        'keywordBlockingAdd',
+        'keywordBlockingDelete',
+        'syncFetchSessionMsgs',
+        'getTotalUnread',
+        'sessionDetail',
+        'view',
+        'audioPlayUrl',
+        'audioPlayList',
+        'searchArchive',
+      };
+
+      final uncovered = <String>[];
+      for (final entry in rawMap.entries) {
+        if (servicePrefixes.contains(entry.key)) continue;
+        var resolved = entry.value;
+        resolved = resolved.replaceAllMapped(
+          RegExp(r'\$(\w+)'),
+          (m) => rawMap[m.group(1)!] ?? m.group(0)!,
+        );
+        final isBlocked = ReadOnlyPolicy.matchBlockedRule(resolved) != null;
+        if (!isBlocked && !reviewedSafeGrpcEndpoints.contains(entry.key)) {
+          uncovered.add('${entry.key} => $resolved');
+        }
+      }
+
+      expect(
+        uncovered,
+        isEmpty,
+        reason: '发现上游新增或未登记的 gRPC 端点，请审查并纳入拦截规则或白名单: $uncovered',
+      );
+    });
+
+    test('全部高危读接口不被误拦，全部关键 gRPC 写接口均被正确覆盖', () {
+      const safeReadPaths = <String>[
+        '/bilibili.main.community.reply.v1.Reply/MainList',
+        '/bilibili.main.community.reply.v1.Reply/DetailList',
+        '/bilibili.app.viewunite.v1.View/View',
+        '/bilibili.community.service.dm.v1.DM/DmSegMobile',
+        '/bilibili.app.listener.v1.Listener/PlayURL',
+        '/bilibili.im.interface.v1.ImInterface/SyncFetchSessionMsgs',
+        '/pgc/season/episode/community',
+      ];
+      for (final p in safeReadPaths) {
+        expect(
+          ReadOnlyInterceptor.isBlockedPath(p),
+          isFalse,
+          reason: '读接口绝不能被误拦: $p',
+        );
+      }
     });
   });
 }

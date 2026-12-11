@@ -61,18 +61,51 @@ abstract final class ReadOnlyPolicy {
   /// 统一的只读拦截提示文案
   static const String blockedMessage = '平和模式已拦截该操作';
 
-  /// 手动点击检查更新时的提示文案
-  static const String updateMessage =
-      '当前为 PiliPeace，请前往仓库 Releases 页面获取新版';
+  /// 独立 Fork 仓库与分支（支持构建期 --dart-define 动态注入，仓库改名无需改源码）
+  static const String forkRepo = String.fromEnvironment(
+    'PILIPEACE_REPO',
+    defaultValue: 'ujigami27-netizen/PiliPlus-Readonly',
+  );
+  static const String forkBranch = String.fromEnvironment(
+    'PILIPEACE_BRANCH',
+    defaultValue: 'readonly',
+  );
+  static const String upstreamRepo = String.fromEnvironment(
+    'PILIPEACE_UPSTREAM_REPO',
+    defaultValue: 'bggRGjQaUbCoE/PiliPlus',
+  );
+  static const String upstreamBaseRelease = String.fromEnvironment(
+    'PILIPEACE_UPSTREAM_BASE',
+    defaultValue: '2.2.1',
+  );
+
+  static const String forkRepoUrl = 'https://github.com/$forkRepo';
+  static const String forkReleasesUrl = '$forkRepoUrl/releases';
+  static const String forkLatestReleaseUrl = '$forkRepoUrl/releases/latest';
+  static const String forkReleasesApiUrl =
+      'https://api.github.com/repos/$forkRepo/releases/latest';
+  static const String forkCommitsUrl = '$forkRepoUrl/commits/$forkBranch';
+  static const String forkIssuesUrl = '$forkRepoUrl/issues';
+  static const String upstreamRepoUrl = 'https://github.com/$upstreamRepo';
+
+  static String forkCommitUrl(String commitHash) =>
+      '$forkRepoUrl/commit/$commitHash';
 
   /// 解除和平模式前的冷静期时长（秒）
   static const int unlockCooldownSeconds = 10;
 
-  /// 是否允许检查上游官方 Release（默认关闭，防止误装非 PiliPeace 版本）
-  static const bool allowUpstreamUpdateCheck = bool.fromEnvironment(
-    'RO_ALLOW_UPSTREAM_UPDATE',
-    defaultValue: false,
+  /// 是否允许检查 PiliPeace 独立 Fork 更新（默认开启，指向本仓库 Releases）
+  static const bool allowForkUpdateCheck = bool.fromEnvironment(
+    'RO_ALLOW_FORK_UPDATE',
+    defaultValue: true,
   );
+
+  /// 始终禁止连向上游原版 Release 通道，防止误装回非平和版本
+  static const bool allowUpstreamUpdateCheck = false;
+
+  /// 手动点击检查更新且更新检查关闭或受限时的提示文案
+  static const String updateMessage =
+      '请前往 PiliPeace 仓库 Releases 页面获取新版';
 
   // ---- 运行期可切换的响应式状态（默认安全只读） ----
 
@@ -602,6 +635,109 @@ abstract final class ReadOnlyPolicy {
       ) !=
       null;
 
+  /// 判断独立 Fork 的 GitHub Release 是否比当前构建更新。
+  ///
+  /// 优先比对 `tag_name` 是否已包含当前 `commitHash` 前 7 位，避免 CI 构建时间戳
+  /// 略早于 Release 发布时间几分钟而造成“刚装最新包仍反复弹窗更新”的误报。
+  static bool isNewerForkRelease({
+    required Map<String, dynamic> release,
+    required int currentBuildTime,
+    required String currentCommitHash,
+  }) {
+    final tagName = (release['tag_name'] ?? '').toString().trim();
+    if (tagName.isEmpty) return false;
+
+    final normalizedCommit = currentCommitHash.trim().toLowerCase();
+    if (normalizedCommit.length >= 7) {
+      final shortHash = normalizedCommit.substring(0, 7);
+      if (tagName.toLowerCase().contains(shortHash)) {
+        return false;
+      }
+    }
+
+    final rawTime = (release['published_at'] ?? release['created_at'] ?? '')
+        .toString()
+        .trim();
+    if (rawTime.isEmpty) return false;
+    final parsed = DateTime.tryParse(rawTime);
+    if (parsed == null) return false;
+
+    if (currentBuildTime <= 0) return true;
+    final latestSec = parsed.millisecondsSinceEpoch ~/ 1000;
+    return latestSec > currentBuildTime;
+  }
+
+  /// 从独立 Fork Release 资产列表中挑选最适配当前设备的安装包下载地址。
+  ///
+  /// 兼容 `PiliPeace-arm64-<sha>.apk` 等简称命名与上游完整 ABI 命名（如 `arm64-v8a`）；
+  /// 找不到匹配资产时返回 null，由调用方优雅回退至 Releases 网页。
+  static String? pickForkReleaseAssetUrl(
+    Map<String, dynamic> release, {
+    required String platform,
+    List<String> supportedAbis = const <String>[],
+    String? ext,
+  }) {
+    final rawAssets = release['assets'];
+    if (rawAssets is! List || rawAssets.isEmpty) return null;
+
+    final assets = <Map<String, dynamic>>[];
+    for (final item in rawAssets) {
+      if (item is Map) {
+        final map = Map<String, dynamic>.from(item);
+        final name = map['name']?.toString() ?? '';
+        final url = map['browser_download_url']?.toString() ?? '';
+        if (name.isNotEmpty && url.isNotEmpty) {
+          assets.add(map);
+        }
+      }
+    }
+    if (assets.isEmpty) return null;
+
+    final lowerPlatform = platform.toLowerCase();
+    final lowerExt = (ext ?? '').trim().toLowerCase();
+
+    if (lowerPlatform == 'android') {
+      final apkAssets = assets
+          .where((a) => (a['name'] as String).toLowerCase().endsWith('.apk'))
+          .toList();
+      if (apkAssets.isEmpty) return null;
+
+      final abiKeywords = <String>[];
+      for (final abi in supportedAbis) {
+        final lowerAbi = abi.toLowerCase();
+        if (lowerAbi.isNotEmpty) abiKeywords.add(lowerAbi);
+        if (lowerAbi.contains('arm64')) {
+          abiKeywords.add('arm64');
+        } else if (lowerAbi.contains('armeabi-v7a') || lowerAbi.contains('armv7')) {
+          abiKeywords.addAll(const <String>['armv7', 'arm32']);
+        } else if (lowerAbi.contains('x86_64')) {
+          abiKeywords.add('x64');
+        }
+      }
+
+      for (final keyword in abiKeywords) {
+        for (final asset in apkAssets) {
+          if ((asset['name'] as String).toLowerCase().contains(keyword)) {
+            return asset['browser_download_url'] as String;
+          }
+        }
+      }
+      if (apkAssets.length == 1) {
+        return apkAssets.first['browser_download_url'] as String;
+      }
+      return null;
+    }
+
+    for (final asset in assets) {
+      final lowerName = (asset['name'] as String).toLowerCase();
+      if (lowerName.contains(lowerPlatform) &&
+          (lowerExt.isEmpty || lowerName.endsWith(lowerExt))) {
+        return asset['browser_download_url'] as String;
+      }
+    }
+    return null;
+  }
+
   /// 生成供「关于」页与和平模式页展示的保护说明文案
   static String buildProtectionSummary() {
     if (!isPeaceMode) {
@@ -625,7 +761,7 @@ abstract final class ReadOnlyPolicy {
       if (!allowFollowRx.value) '• ${followWriteRule.label}',
       if (!allowLikeAndCoinRx.value) '• ${likeAndCoinRule.label}',
       if (!allowVoteRx.value) '• ${voteDoRule.label}',
-      if (!allowUpstreamUpdateCheck) '• 上游官方自动更新提示',
+      '• 上游官方更新通道（已重定向至 PiliPeace 独立 Fork 更新源）',
     ].join('\n');
     return '策略版本：$policyVersion\n'
         '当前状态：平和模式已开启\n\n'
