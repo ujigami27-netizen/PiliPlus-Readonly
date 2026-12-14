@@ -109,6 +109,10 @@ abstract final class RequestUtils {
     BuildContext context,
     ValueChanged<({int tagid, String tagName})> onSuccess,
   ) async {
+    if (!ReadOnlyPolicy.canFollow) {
+      SmartDialog.showToast(ReadOnlyPolicy.blockedMessage);
+      return;
+    }
     String tagName = '';
     final onCreate = await showConfirmDialog(
       context: context,
@@ -413,6 +417,10 @@ abstract final class RequestUtils {
     bool uiStatus,
     VoidCallback onSuccess,
   ) async {
+    if (!ReadOnlyPolicy.canLikeAndCoin) {
+      SmartDialog.showToast(ReadOnlyPolicy.blockedMessage);
+      return;
+    }
     feedBack();
 
     final like = item.modules.moduleStat?.like;

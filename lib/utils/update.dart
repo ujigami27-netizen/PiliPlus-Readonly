@@ -15,6 +15,8 @@ import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 
 abstract final class Update {
+  static bool _checking = false;
+
   // 检查 PiliPeace 独立 Fork 最新 Release（绝不连向上游原版发版通道）
   static Future<void> checkUpdate([bool isAuto = true]) async {
     if (!ReadOnlyPolicy.allowForkUpdateCheck) {
@@ -24,6 +26,13 @@ abstract final class Update {
       return;
     }
     if (kDebugMode && isAuto) return;
+    if (_checking) {
+      if (!isAuto) {
+        SmartDialog.showToast('正在检查更新，请稍候');
+      }
+      return;
+    }
+    _checking = true;
     SmartDialog.dismiss();
     try {
       final res = await Request().get(
@@ -56,10 +65,14 @@ abstract final class Update {
       Map<String, dynamic>? data;
       if (res.data is Map) {
         data = Map<String, dynamic>.from(res.data as Map);
-      } else if (res.data is List && (res.data as List).isNotEmpty) {
-        final first = (res.data as List).first;
-        if (first is Map) {
-          data = Map<String, dynamic>.from(first);
+      } else if (res.data is List) {
+        for (final item in res.data as List) {
+          if (item is Map &&
+              item['draft'] != true &&
+              item['prerelease'] != true) {
+            data = Map<String, dynamic>.from(item);
+            break;
+          }
         }
       }
       if (data == null || data['tag_name'] == null) {
@@ -85,36 +98,100 @@ abstract final class Update {
       SmartDialog.show(
         animationType: SmartAnimationType.centerFade_otherSlide,
         builder: (context) {
-          final colorScheme = ColorScheme.of(context);
-          Widget downloadBtn(String text, {String? ext}) => TextButton(
-            onPressed: () => onDownload(releaseData, ext: ext),
-            child: Text(text),
-          );
+          final theme = Theme.of(context);
+          final scheme = theme.colorScheme;
+          Widget downloadBtn(String text, {String? ext, bool primary = false}) {
+            if (primary) {
+              return FilledButton.tonal(
+                onPressed: () => onDownload(releaseData, ext: ext),
+                child: Text(text),
+              );
+            }
+            return TextButton(
+              onPressed: () => onDownload(releaseData, ext: ext),
+              child: Text(text),
+            );
+          }
+
           final bodyText = (releaseData['body'] ?? '').toString().trim();
           return AlertDialog(
-            title: const Text('🎉 发现 PiliPeace 新版本'),
+            icon: Container(
+              width: 46,
+              height: 46,
+              decoration: BoxDecoration(
+                color: scheme.primaryContainer,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.system_update_rounded,
+                color: scheme.onPrimaryContainer,
+                size: 24,
+              ),
+            ),
+            title: const Text('发现 PiliPeace 新版本'),
             content: SizedBox(
-              height: 280,
-              child: SingleChildScrollView(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '${releaseData['tag_name']}',
-                      style: const TextStyle(fontSize: 20),
-                    ),
-                    const SizedBox(height: 8),
-                    if (bodyText.isNotEmpty) Text(bodyText),
-                    TextButton(
-                      onPressed: () => PageUtils.launchURL(
-                        ReadOnlyPolicy.forkCommitsUrl,
+              width: 320,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 280),
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: scheme.secondaryContainer,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          '${releaseData['tag_name']}',
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            color: scheme.onSecondaryContainer,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                       ),
-                      child: Text(
-                        '点此查看完整更新 (commit) 内容',
-                        style: TextStyle(color: colorScheme.primary),
+                      if (bodyText.isNotEmpty) ...[
+                        const SizedBox(height: 12),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: scheme.surfaceContainerLow,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: scheme.outlineVariant.withValues(
+                                alpha: 0.4,
+                              ),
+                            ),
+                          ),
+                          child: Text(
+                            bodyText,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              height: 1.5,
+                              color: scheme.onSurface,
+                            ),
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 8),
+                      TextButton.icon(
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                        onPressed: () => PageUtils.launchURL(
+                          ReadOnlyPolicy.forkCommitsUrl,
+                        ),
+                        icon: const Icon(Icons.history_rounded, size: 16),
+                        label: const Text('查看完整更新 (commit) 记录'),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -127,25 +204,25 @@ abstract final class Update {
                   },
                   child: Text(
                     '不再提醒',
-                    style: TextStyle(color: colorScheme.outline),
+                    style: TextStyle(color: scheme.outline),
                   ),
                 ),
               TextButton(
                 onPressed: SmartDialog.dismiss,
                 child: Text(
-                  '取消',
-                  style: TextStyle(color: colorScheme.outline),
+                  '稍后再说',
+                  style: TextStyle(color: scheme.outline),
                 ),
               ),
               if (Platform.isWindows) ...[
                 downloadBtn('zip', ext: 'zip'),
-                downloadBtn('exe', ext: 'exe'),
+                downloadBtn('exe', ext: 'exe', primary: true),
               ] else if (Platform.isLinux) ...[
                 downloadBtn('rpm', ext: 'rpm'),
                 downloadBtn('deb', ext: 'deb'),
-                downloadBtn('targz', ext: 'tar.gz'),
+                downloadBtn('tar.gz', ext: 'tar.gz', primary: true),
               ] else
-                downloadBtn('下载安装包'),
+                downloadBtn('下载安装包', primary: true),
             ],
           );
         },
@@ -155,6 +232,8 @@ abstract final class Update {
       if (!isAuto) {
         _showManualReleasesDialog('检查更新失败，请检查网络连接或直接前往 GitHub Releases 查看最新版。');
       }
+    } finally {
+      _checking = false;
     }
   }
 
@@ -162,19 +241,32 @@ abstract final class Update {
     SmartDialog.show(
       animationType: SmartAnimationType.centerFade_otherSlide,
       builder: (context) {
-        final colorScheme = ColorScheme.of(context);
+        final scheme = ColorScheme.of(context);
         return AlertDialog(
-          title: const Text('检查更新'),
+          icon: Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: scheme.secondaryContainer,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              Icons.open_in_browser_rounded,
+              color: scheme.onSecondaryContainer,
+              size: 22,
+            ),
+          ),
+          title: const Text('前往 Releases 获取更新'),
           content: Text(message),
           actions: [
             TextButton(
               onPressed: SmartDialog.dismiss,
               child: Text(
                 '取消',
-                style: TextStyle(color: colorScheme.outline),
+                style: TextStyle(color: scheme.outline),
               ),
             ),
-            TextButton(
+            FilledButton.tonal(
               onPressed: () {
                 SmartDialog.dismiss();
                 PageUtils.launchURL(ReadOnlyPolicy.forkReleasesUrl);
@@ -188,7 +280,10 @@ abstract final class Update {
   }
 
   // 下载适用于当前系统的独立 Fork 安装包
-  static Future<void> onDownload(Map<String, dynamic> data, {String? ext}) async {
+  static Future<void> onDownload(
+    Map<String, dynamic> data, {
+    String? ext,
+  }) async {
     SmartDialog.dismiss();
     try {
       String? downloadUrl;

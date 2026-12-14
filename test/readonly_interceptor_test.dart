@@ -495,13 +495,20 @@ void main() {
       ) as Map<String, dynamic>;
       final forkCfg = cfg['fork'] as Map<String, dynamic>;
       final upstreamCfg = cfg['upstream'] as Map<String, dynamic>;
+      final repoPattern = RegExp(r'^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$');
 
-      expect(ReadOnlyPolicy.forkRepo, forkCfg['repo']);
-      expect(ReadOnlyPolicy.forkBranch, forkCfg['branch']);
+      // 校验独立 Fork 与上游配置格式合法且彻底隔离（避免未来仓库改名只改配置时误伤 CI）
+      expect(repoPattern.hasMatch(ReadOnlyPolicy.forkRepo), isTrue);
+      expect(repoPattern.hasMatch(forkCfg['repo'] as String), isTrue);
+      expect(ReadOnlyPolicy.forkBranch, isNotEmpty);
+      expect(forkCfg['branch'], isA<String>());
       expect(ReadOnlyPolicy.upstreamRepo, upstreamCfg['repo']);
-      // 注意：不校验 upstreamBaseRelease 与配置一致。自动同步上游时只会更新
-      // readonly.config.json，该值由 CI 在构建期通过 --dart-define 注入；
-      // 若在此强制相等，每次上游发版都会使自动同步的守护单测必然失败。
+      expect(ReadOnlyPolicy.forkRepo, isNot(ReadOnlyPolicy.upstreamRepo));
+      expect(forkCfg['repo'], isNot(upstreamCfg['repo']));
+      expect(
+        ReadOnlyPolicy.forkReleasesApiUrl,
+        'https://api.github.com/repos/${ReadOnlyPolicy.forkRepo}/releases/latest',
+      );
       expect(ReadOnlyPolicy.upstreamBaseRelease, isNotEmpty);
       expect(upstreamCfg['baseRelease'], isA<String>());
       expect(ReadOnlyPolicy.allowForkUpdateCheck, isTrue);
@@ -569,6 +576,30 @@ void main() {
         ReadOnlyPolicy.isNewerForkRelease(
           release: sameCommitRelease,
           currentBuildTime: buildAfterPublish,
+          currentCommitHash: 'e7e85b0ca0000000000000000000000000000000',
+        ),
+        isFalse,
+      );
+
+      // draft 与 prerelease 版本不向普通用户推送更新提醒
+      expect(
+        ReadOnlyPolicy.isNewerForkRelease(
+          release: <String, dynamic>{
+            ...sameCommitRelease,
+            'prerelease': true,
+          },
+          currentBuildTime: buildBeforePublish,
+          currentCommitHash: 'e7e85b0ca0000000000000000000000000000000',
+        ),
+        isFalse,
+      );
+      expect(
+        ReadOnlyPolicy.isNewerForkRelease(
+          release: <String, dynamic>{
+            ...sameCommitRelease,
+            'draft': true,
+          },
+          currentBuildTime: buildBeforePublish,
           currentCommitHash: 'e7e85b0ca0000000000000000000000000000000',
         ),
         isFalse,
@@ -963,6 +994,81 @@ void main() {
         inlineGrpcCalls,
         isEmpty,
         reason: '发现未使用 GrpcUrl 常量的 gRPC 调用，请审查: $inlineGrpcCalls',
+      );
+    });
+
+    test('全局定时自动回弹实时驱动 Rx 切换', () async {
+      // 全局一次性定时器到期后应自动切回平和模式并清空 resumeAt，驱动全 App Obx 实时收敛
+      ReadOnlyPolicy.setNonPeaceMode(
+        duration: const Duration(milliseconds: 40),
+      );
+      expect(ReadOnlyPolicy.peaceModeRx.value, isFalse);
+      await Future<void>.delayed(const Duration(milliseconds: 90));
+      expect(ReadOnlyPolicy.peaceModeRx.value, isTrue);
+      expect(
+        ReadOnlyPolicy.peaceResumeAtMsRx.value,
+        ReadOnlyPolicy.resumeManual,
+      );
+    });
+
+    test('重设非平和会话时旧定时器会被取消，不误打断新会话', () async {
+      ReadOnlyPolicy.setNonPeaceMode(
+        duration: const Duration(milliseconds: 40),
+      );
+      ReadOnlyPolicy.setPeaceMode(true);
+      ReadOnlyPolicy.setNonPeaceMode(
+        duration: const Duration(milliseconds: 300),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      expect(ReadOnlyPolicy.peaceModeRx.value, isFalse);
+      ReadOnlyPolicy.setPeaceMode(true);
+    });
+
+    test('全库 Request().get 只读接口零误伤碰撞审计', () {
+      ReadOnlyPolicy.setAllowFollow(false);
+      ReadOnlyPolicy.setAllowLikeAndCoin(false);
+      ReadOnlyPolicy.setAllowVote(false);
+
+      final apiSrc = File('lib/http/api.dart').readAsStringSync();
+      final apiPaths = <String, String>{};
+      final constReg = RegExp(
+        r'''static\s+const\s+(?:String\s+)?(\w+)\s*=\s*['"]([^'"]+)['"]''',
+      );
+      for (final m in constReg.allMatches(apiSrc)) {
+        apiPaths[m.group(1)!] = m.group(2)!;
+      }
+
+      final blockCommentReg = RegExp(r'/\*[\s\S]*?\*/');
+      final lineCommentReg = RegExp(r'^\s*//.*$', multiLine: true);
+      final reqGetReg = RegExp(
+        r'Request\(\)\s*\.get\s*(?:<[^>]*>)?\s*\(([^,\)]+)',
+      );
+      final apiRefReg = RegExp(r'\bApi\.(\w+)\b');
+
+      final falsePositives = <String>[];
+      for (final entity in Directory('lib/http').listSync(recursive: true)) {
+        if (entity is! File || !entity.path.endsWith('.dart')) continue;
+        final cleaned = entity
+            .readAsStringSync()
+            .replaceAll(blockCommentReg, '')
+            .replaceAll(lineCommentReg, '');
+        for (final m in reqGetReg.allMatches(cleaned)) {
+          for (final am in apiRefReg.allMatches(m.group(1)!)) {
+            final name = am.group(1)!;
+            final raw = apiPaths[name];
+            if (raw == null) continue;
+            final testPath = raw.replaceAll(RegExp(r'\$\{[^}]+\}'), '');
+            final hit = ReadOnlyPolicy.matchBlockedRule(testPath);
+            if (hit != null) {
+              falsePositives.add('$name ($raw) -> ${hit.id}');
+            }
+          }
+        }
+      }
+      expect(
+        falsePositives,
+        isEmpty,
+        reason: '检测到只读 GET 接口被拦截规则子串误伤: $falsePositives',
       );
     });
 

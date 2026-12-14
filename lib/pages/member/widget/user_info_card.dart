@@ -460,100 +460,110 @@ class UserInfoCard extends StatelessWidget {
             .skip(1)
             .toList(),
       ),
-      Row(
-        spacing: 10,
-        mainAxisSize: .min,
-        children: [
-          if (!ReadOnlyPolicy.isPeaceMode && !isOwner)
-            IconButton.outlined(
-              onPressed: () {
-                if (Accounts.main.isLogin) {
-                  int mid = int.parse(card.mid!);
-                  Get.toNamed(
-                    '/whisperDetail',
-                    arguments: {
-                      'talkerId': mid,
-                      'name': card.name,
-                      'face': card.face,
-                      'mid': mid,
-                      'isLive': live?.liveStatus == 1,
-                    },
-                  );
-                }
-              },
-              icon: const Icon(Icons.mail_outline, size: 21),
-              style: ButtonStyle(
-                side: WidgetStatePropertyAll(
-                  BorderSide(
-                    width: 1.0,
-                    color: colorScheme.outline.withValues(alpha: 0.3),
+      Obx(() {
+        final isPeace = ReadOnlyPolicy.isPeaceMode;
+        final canFollow = ReadOnlyPolicy.canFollow;
+        final showWhisper = !isPeace && !isOwner;
+        // 即使收紧「允许关注」，也始终保留本人的「编辑资料」与「移除黑名单」(relation == 128)
+        final showFollowBtn = isOwner || relation == 128 || canFollow;
+        if (!showWhisper && !showFollowBtn) {
+          return const SizedBox.shrink();
+        }
+        return Row(
+          spacing: 10,
+          mainAxisSize: .min,
+          children: [
+            if (showWhisper)
+              IconButton.outlined(
+                onPressed: () {
+                  final mid = int.tryParse(card.mid ?? '');
+                  if (Accounts.main.isLogin && mid != null) {
+                    Get.toNamed(
+                      '/whisperDetail',
+                      arguments: {
+                        'talkerId': mid,
+                        'name': card.name,
+                        'face': card.face,
+                        'mid': mid,
+                        'isLive': live?.liveStatus == 1,
+                      },
+                    );
+                  }
+                },
+                icon: const Icon(Icons.mail_outline, size: 21),
+                style: ButtonStyle(
+                  side: WidgetStatePropertyAll(
+                    BorderSide(
+                      width: 1.0,
+                      color: colorScheme.outline.withValues(alpha: 0.3),
+                    ),
+                  ),
+                  padding: const WidgetStatePropertyAll(.zero),
+                  tapTargetSize: .shrinkWrap,
+                  visualDensity: .compact,
+                ),
+              ),
+            if (showFollowBtn)
+              Expanded(
+                child: FilledButton.tonal(
+                  onPressed: !isOwner && relation == -1 ? null : onFollow,
+                  style: ButtonStyle(
+                    padding: const WidgetStatePropertyAll(.zero),
+                    backgroundColor: relation != 0
+                        ? WidgetStatePropertyAll(colorScheme.onInverseSurface)
+                        : null,
+                    tapTargetSize: .padded,
+                    visualDensity: const VisualDensity(vertical: -1.8),
+                  ),
+                  child: Text.rich(
+                    style: relation != 0
+                        ? TextStyle(color: colorScheme.outline)
+                        : null,
+                    TextSpan(
+                      children: [
+                        if (relation == -1) ...[
+                          WidgetSpan(
+                            alignment: .middle,
+                            child: Icon(
+                              Icons.block,
+                              size: 16,
+                              color: colorScheme.outline,
+                            ),
+                          ),
+                          const TextSpan(text: ' '),
+                        ] else if (relation != 0 && relation != 128) ...[
+                          WidgetSpan(
+                            alignment: .middle,
+                            child: Icon(
+                              Icons.sort,
+                              size: 16,
+                              color: colorScheme.outline,
+                            ),
+                          ),
+                          const TextSpan(text: ' '),
+                        ],
+                        TextSpan(
+                          text: isOwner
+                              ? '编辑资料'
+                              : switch (relation) {
+                                  0 || -1 => '关注',
+                                  1 => '悄悄关注',
+                                  2 => '已关注',
+                                  // 3 => '回关',
+                                  4 || 6 => '已互关',
+                                  128 => '移除黑名单',
+                                  -10 => '特别关注', // 该状态码并不是官方状态码
+                                  _ => relation.toString(),
+                                },
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-                padding: const WidgetStatePropertyAll(.zero),
-                tapTargetSize: .shrinkWrap,
-                visualDensity: .compact,
               ),
-            ),
-          if (isOwner || ReadOnlyPolicy.canFollow)
-            Expanded(
-              child: FilledButton.tonal(
-                onPressed: !isOwner && relation == -1 ? null : onFollow,
-              style: ButtonStyle(
-                padding: const WidgetStatePropertyAll(.zero),
-                backgroundColor: relation != 0
-                    ? WidgetStatePropertyAll(colorScheme.onInverseSurface)
-                    : null,
-                tapTargetSize: .padded,
-                visualDensity: const VisualDensity(vertical: -1.8),
-              ),
-              child: Text.rich(
-                style: relation != 0
-                    ? TextStyle(color: colorScheme.outline)
-                    : null,
-                TextSpan(
-                  children: [
-                    if (relation == -1) ...[
-                      WidgetSpan(
-                        alignment: .middle,
-                        child: Icon(
-                          Icons.block,
-                          size: 16,
-                          color: colorScheme.outline,
-                        ),
-                      ),
-                      const TextSpan(text: ' '),
-                    ] else if (relation != 0 && relation != 128) ...[
-                      WidgetSpan(
-                        alignment: .middle,
-                        child: Icon(
-                          Icons.sort,
-                          size: 16,
-                          color: colorScheme.outline,
-                        ),
-                      ),
-                      const TextSpan(text: ' '),
-                    ],
-                    TextSpan(
-                      text: isOwner
-                          ? '编辑资料'
-                          : switch (relation) {
-                              0 || -1 => '关注',
-                              1 => '悄悄关注',
-                              2 => '已关注',
-                              // 3 => '回关',
-                              4 || 6 => '已互关',
-                              128 => '移除黑名单',
-                              -10 => '特别关注', // 该状态码并不是官方状态码
-                              _ => relation.toString(),
-                            },
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
+          ],
+        );
+      }),
     ],
   );
 

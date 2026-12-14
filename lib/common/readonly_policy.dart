@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:PiliPlus/grpc/bilibili/im/interfaces/v1.pb.dart'
@@ -124,6 +125,31 @@ abstract final class ReadOnlyPolicy {
   static final RxBool allowReadOnlyWhisperRx = true.obs;
 
   static bool _storageBound = false;
+  static Timer? _autoRevertTimer;
+
+  static void _cancelAutoRevertTimer() {
+    _autoRevertTimer?.cancel();
+    _autoRevertTimer = null;
+  }
+
+  static void _scheduleAutoRevert() {
+    _cancelAutoRevertTimer();
+    if (peaceModeRx.value) return;
+    final resumeAt = peaceResumeAtMsRx.value;
+    if (resumeAt <= 0) return;
+    final diffMs = resumeAt - nowProvider().millisecondsSinceEpoch;
+    if (diffMs <= 0) {
+      setPeaceMode(true);
+      return;
+    }
+    _autoRevertTimer = Timer(Duration(milliseconds: diffMs), () {
+      _autoRevertTimer = null;
+      checkAutoRevert();
+      if (!peaceModeRx.value && peaceResumeAtMsRx.value > 0) {
+        _scheduleAutoRevert();
+      }
+    });
+  }
 
   /// 仅存于内存的最近拦截记录（最多保留 50 条）
   static const int maxBlockedLogs = 50;
@@ -142,12 +168,14 @@ abstract final class ReadOnlyPolicy {
     peaceModeRx.value = savedPeace;
     peaceResumeAtMsRx.value = savedResumeAt;
 
-    // 若设为「重启自动恢复」或定时已到期，启动时自动回到平和模式
+    // 若设为「重启自动恢复」或定时已到期，启动时自动回到平和模式；未到期则挂载定时回弹器
     if (!savedPeace &&
         (savedResumeAt == resumeOnRestart ||
             (savedResumeAt > 0 &&
                 nowProvider().millisecondsSinceEpoch >= savedResumeAt))) {
       setPeaceMode(true);
+    } else if (!savedPeace && savedResumeAt > 0) {
+      _scheduleAutoRevert();
     }
 
     allowFollowRx.value =
@@ -188,9 +216,6 @@ abstract final class ReadOnlyPolicy {
     return diff > 0 ? Duration(milliseconds: diff) : Duration.zero;
   }
 
-  /// 兼容旧名
-  static bool get isReadOnlyBuild => isPeaceMode;
-
   /// 子能力：当前是否允许关注/取关/特别关注（非和平模式恒为 true）
   static bool get canFollow => !isPeaceMode || allowFollowRx.value;
 
@@ -204,6 +229,9 @@ abstract final class ReadOnlyPolicy {
   static bool get canReadWhisper => !isPeaceMode || allowReadOnlyWhisperRx.value;
 
   static void setPeaceMode(bool value) {
+    if (value) {
+      _cancelAutoRevertTimer();
+    }
     peaceModeRx.value = value;
     if (value) {
       peaceResumeAtMsRx.value = resumeManual;
@@ -231,6 +259,11 @@ abstract final class ReadOnlyPolicy {
     }
     peaceResumeAtMsRx.value = resumeAt;
     peaceModeRx.value = false;
+    if (resumeAt > 0) {
+      _scheduleAutoRevert();
+    } else {
+      _cancelAutoRevertTimer();
+    }
     if (_storageBound) {
       GStorage.setting.put(SettingBoxKey.peaceModeResumeAt, resumeAt);
       GStorage.setting.put(SettingBoxKey.peaceModeEnabled, false);
@@ -266,6 +299,7 @@ abstract final class ReadOnlyPolicy {
   }
 
   static void resetDefaultsForTest() {
+    _cancelAutoRevertTimer();
     nowProvider = DateTime.now;
     peaceModeRx.value = true;
     peaceResumeAtMsRx.value = resumeManual;
@@ -655,6 +689,9 @@ abstract final class ReadOnlyPolicy {
     required int currentBuildTime,
     required String currentCommitHash,
   }) {
+    if (release['draft'] == true || release['prerelease'] == true) {
+      return false;
+    }
     final tagName = (release['tag_name'] ?? '').toString().trim();
     if (tagName.isEmpty) return false;
 
