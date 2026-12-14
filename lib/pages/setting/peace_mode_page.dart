@@ -45,6 +45,7 @@ class _PeaceModePageState extends State<PeaceModePage> {
   @override
   void initState() {
     super.initState();
+    ReadOnlyPolicy.checkAutoRevert();
     _syncTicker();
   }
 
@@ -377,7 +378,6 @@ class _PeaceModePageState extends State<PeaceModePage> {
         title: const Text('平和模式'),
       ),
       body: Obx(() {
-        ReadOnlyPolicy.checkAutoRevert();
         final peaceOn = ReadOnlyPolicy.peaceModeRx.value;
         final logs = ReadOnlyPolicy.blockedLogs;
         final badgeText = peaceOn ? null : _remainingBadgeText();
