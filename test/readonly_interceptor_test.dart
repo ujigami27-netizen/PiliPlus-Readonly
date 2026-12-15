@@ -532,6 +532,20 @@ void main() {
           File('lib/pages/setting/pages/logs.dart').readAsStringSync();
       expect(logsSrc.contains('ReadOnlyPolicy.forkIssuesUrl'), isTrue);
       expect(logsSrc.contains('Constants.sourceCodeUrl'), isFalse);
+
+      // Android 预测性返回手势防回归守护（Manifest + Theme + 独立补丁脚本）
+      final manifestSrc =
+          File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
+      expect(
+        manifestSrc.contains('android:enableOnBackInvokedCallback="true"'),
+        isTrue,
+      );
+      final themeSrc = File('lib/utils/theme_utils.dart').readAsStringSync();
+      expect(
+        themeSrc.contains('PredictiveBackPageTransitionsBuilder()'),
+        isTrue,
+      );
+      expect(File('scripts/patch_pilipeace.ps1').existsSync(), isTrue);
     });
 
     test('独立 Fork 更新版本比对与 APK 资产匹配逻辑', () {

@@ -71,6 +71,9 @@ jobs:
       - name: Pub get
         run: flutter pub get
 
+      - name: Apply PiliPeace predictive-back patches
+        run: pwsh scripts/patch_pilipeace.ps1
+
       - name: Analyze
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
 

@@ -211,6 +211,11 @@ jobs:
           PATCH_CODE=$?
           flutter pub get >> /tmp/verify.log 2>&1
           PUB_CODE=$?
+          pwsh scripts/patch_pilipeace.ps1 >> /tmp/verify.log 2>&1
+          PEACE_PATCH_CODE=$?
+          if [ "$PEACE_PATCH_CODE" -ne 0 ]; then
+            PATCH_CODE=$PEACE_PATCH_CODE
+          fi
           flutter analyze --no-fatal-infos --no-fatal-warnings >> /tmp/verify.log 2>&1
           ANALYZE_CODE=$?
 
