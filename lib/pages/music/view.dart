@@ -31,6 +31,7 @@ import 'package:PiliPlus/utils/extension/num_ext.dart';
 import 'package:PiliPlus/utils/extension/string_ext.dart';
 import 'package:PiliPlus/utils/num_utils.dart';
 import 'package:PiliPlus/utils/page_utils.dart';
+import 'package:PiliPlus/peace/peace_policy.dart';
 import 'package:PiliPlus/utils/share_utils.dart';
 import 'package:PiliPlus/utils/utils.dart';
 import 'package:fl_chart/fl_chart.dart';
@@ -254,14 +255,15 @@ class _MusicDetailPageState extends CommonDynPageState<MusicDetailPage> {
                   //     },
                   //   ),
                   // ),
-                  Expanded(
-                    child: textIconButton(
-                      icon: CustomIcons.share_node,
-                      text: '分享',
-                      onPressed: () =>
-                          ShareUtils.shareText(controller.shareUrl),
+                  if (!PeacePolicy.instance.isBlocked(PeaceCategory.sharing))
+                    Expanded(
+                      child: textIconButton(
+                        icon: CustomIcons.share_node,
+                        text: '分享',
+                        onPressed: () =>
+                            ShareUtils.shareText(controller.shareUrl),
+                      ),
                     ),
-                  ),
                   Expanded(
                     child: Builder(
                       builder: (context) => textIconButton(

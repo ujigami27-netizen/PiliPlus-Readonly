@@ -63,6 +63,7 @@ import 'package:get/get.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart' hide showBottomSheet;
 import 'package:media_kit/media_kit.dart' show NativePlayer;
+import 'package:PiliPlus/peace/peace_policy.dart';
 
 class HeaderControl extends StatefulWidget {
   const HeaderControl({
@@ -1670,19 +1671,25 @@ class HeaderControlState extends State<HeaderControl>
                 : const SizedBox.shrink(),
           ),
         if (!isPortrait || isFullScreen || PlatformUtils.isDesktop) ...[
-          SizedBox(
-            width: btnWidth,
-            height: btnHeight,
-            child: IconButton(
-              tooltip: '发弹幕',
-              style: btnStyle,
-              onPressed: videoDetailCtr.showShootDanmakuSheet,
-              icon: const Icon(
-                Icons.comment_outlined,
-                size: 19,
-                color: Colors.white,
-              ),
-            ),
+          Obx(
+            () => PeacePolicy.instance.isBlocked(
+                  PeaceCategory.danmakuAndLiveChat,
+                )
+                ? const SizedBox.shrink()
+                : SizedBox(
+                    width: btnWidth,
+                    height: btnHeight,
+                    child: IconButton(
+                      tooltip: '发弹幕',
+                      style: btnStyle,
+                      onPressed: videoDetailCtr.showShootDanmakuSheet,
+                      icon: const Icon(
+                        Icons.comment_outlined,
+                        size: 19,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
           ),
           SizedBox(
             width: btnWidth,

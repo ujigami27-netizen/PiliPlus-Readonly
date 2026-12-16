@@ -25,6 +25,7 @@ import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:PiliPlus/peace/peace_policy.dart';
 
 class PgcReviewChildPage extends StatefulWidget {
   const PgcReviewChildPage({
@@ -137,6 +138,12 @@ class _PgcReviewChildPageState extends State<PgcReviewChildPage>
               child: const Text('编辑', style: TextStyle(fontSize: 14)),
               onPressed: () {
                 Get.back();
+                if (!PeacePolicy.instance.guardUi(
+                  PeaceCategory.pgcReview,
+                  actionLabel: '编辑短评',
+                )) {
+                  return;
+                }
                 showModalBottomSheet(
                   context: context,
                   useSafeArea: true,
@@ -165,7 +172,8 @@ class _PgcReviewChildPageState extends State<PgcReviewChildPage>
               },
             ),
           ],
-          DialogOption(
+          if (!PeacePolicy.instance.isBlocked(PeaceCategory.reportAndConflict))
+            DialogOption(
             child: const Text('举报', style: TextStyle(fontSize: 14)),
             onPressed: () => Get
               ..back()
@@ -309,7 +317,10 @@ class _PgcReviewChildPageState extends State<PgcReviewChildPage>
                   return Row(
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
-                      if (!isLongReview)
+                      if (!isLongReview &&
+                          !PeacePolicy.instance.isBlocked(
+                            PeaceCategory.pgcReview,
+                          ))
                         SizedBox(
                           height: 32,
                           child: TextButton(

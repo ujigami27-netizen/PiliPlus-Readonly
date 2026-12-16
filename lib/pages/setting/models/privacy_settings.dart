@@ -9,8 +9,19 @@ import 'package:PiliPlus/utils/login_utils.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart' hide StatefulBuilder;
+import 'package:PiliPlus/peace/peace_policy.dart';
+import 'package:PiliPlus/peace/peace_settings_page.dart';
 
 List<SettingsModel> get privacySettings => [
+  NormalModel(
+    onTap: (context, setState) =>
+        Get.to(() => const PeaceSettingsPage())?.then((_) => setState()),
+    title: 'PiliPeace 平和模式',
+    getSubtitle: () => PeacePolicy.instance.isPeaceEnabled.value
+        ? '已开启 · 只读防护运行中'
+        : '已临时关闭 · 点击管理',
+    leading: const Icon(Icons.shield_outlined),
+  ),
   NormalModel(
     onTap: (context, setState) => Get.toNamed('/blackListPage'),
     title: '黑名单管理',

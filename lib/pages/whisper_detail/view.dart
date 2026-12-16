@@ -31,6 +31,7 @@ import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart' hide TextField;
 import 'package:mime/mime.dart';
+import 'package:PiliPlus/peace/peace_policy.dart';
 
 const _kMaxExtent = 625.0;
 const _kConstraints = BoxConstraints(maxWidth: _kMaxExtent);
@@ -133,16 +134,55 @@ class _WhisperDetailPageState
                 ),
               ),
             ),
-            if (_whisperDetailController.mid != null) ...[
-              ConstrainedBox(
-                constraints: _kConstraints,
-                child: _buildInputView(containerColor),
-              ),
-              ConstrainedBox(
-                constraints: _kConstraints,
-                child: buildPanelContainer(containerColor),
-              ),
-            ] else
+            if (_whisperDetailController.mid != null)
+              Obx(
+                () => PeacePolicy.instance.isBlocked(
+                      PeaceCategory.directMessages,
+                    )
+                    ? ColoredBox(
+                        color: containerColor,
+                        child: ViewSafeArea.bottom(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 12,
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              spacing: 6,
+                              children: [
+                                Icon(
+                                  Icons.shield_outlined,
+                                  size: 16,
+                                  color: Theme.of(context).colorScheme.outline,
+                                ),
+                                Text(
+                                  '平和模式 · 私信仅限只读',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: Theme.of(context).colorScheme.outline,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      )
+                    : Column(
+                        mainAxisSize: .min,
+                        children: [
+                          ConstrainedBox(
+                            constraints: _kConstraints,
+                            child: _buildInputView(containerColor),
+                          ),
+                          ConstrainedBox(
+                            constraints: _kConstraints,
+                            child: buildPanelContainer(containerColor),
+                          ),
+                        ],
+                      ),
+              )
+            else
               const ViewSafeArea.bottom(),
           ],
         ),

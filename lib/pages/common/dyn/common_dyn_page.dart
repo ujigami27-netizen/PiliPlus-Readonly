@@ -28,6 +28,7 @@ import 'package:PiliPlus/utils/storage_key.dart';
 import 'package:easy_debounce/easy_throttle.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:PiliPlus/peace/peace_policy.dart';
 
 enum DynType implements EnumWithLabel {
   repost('转发'),
@@ -345,7 +346,10 @@ mixin CommonDynPageMixin<T extends StatefulWidget>
     child: replyButton,
   );
 
-  Widget get replyButton => FloatingActionButton(
+  Widget get replyButton => Obx(
+    () => PeacePolicy.instance.isBlocked(PeaceCategory.comments)
+        ? const SizedBox.shrink()
+        : FloatingActionButton(
     heroTag: null,
     onPressed: () {
       try {
@@ -358,7 +362,8 @@ mixin CommonDynPageMixin<T extends StatefulWidget>
         );
       } catch (_) {}
     },
-    tooltip: '评论',
-    child: const Icon(Icons.reply),
+            tooltip: '评论',
+            child: const Icon(Icons.reply),
+          ),
   );
 }

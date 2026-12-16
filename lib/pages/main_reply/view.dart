@@ -21,6 +21,7 @@ import 'package:PiliPlus/utils/utils.dart';
 import 'package:easy_debounce/easy_throttle.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:PiliPlus/peace/peace_policy.dart';
 
 class MainReplyPage extends StatefulWidget {
   const MainReplyPage({super.key});
@@ -81,12 +82,15 @@ class _MainReplyPageState extends State<MainReplyPage>
           ),
         ).constraintWidth(),
       ),
-      fab: SlideTransition(
-        position: fabAnimation,
-        child: ViewSafeArea.fab(
-          minRight: kFloatingActionButtonMargin,
-          minBottom: kFloatingActionButtonMargin,
-          child: FloatingActionButton(
+      fab: Obx(
+        () => PeacePolicy.instance.isBlocked(PeaceCategory.comments)
+            ? const SizedBox.shrink()
+            : SlideTransition(
+                position: fabAnimation,
+                child: ViewSafeArea.fab(
+                  minRight: kFloatingActionButtonMargin,
+                  minBottom: kFloatingActionButtonMargin,
+                  child: FloatingActionButton(
             heroTag: null,
             onPressed: () {
               try {
@@ -98,10 +102,11 @@ class _MainReplyPageState extends State<MainReplyPage>
                 );
               } catch (_) {}
             },
-            tooltip: '评论',
-            child: const Icon(Icons.reply),
-          ),
-        ),
+                    tooltip: '评论',
+                    child: const Icon(Icons.reply),
+                  ),
+                ),
+              ),
       ),
     );
   }

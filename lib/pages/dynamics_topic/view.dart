@@ -25,6 +25,7 @@ import 'package:PiliPlus/utils/extension/theme_ext.dart';
 import 'package:PiliPlus/utils/global_data.dart';
 import 'package:PiliPlus/utils/num_utils.dart';
 import 'package:PiliPlus/utils/page_utils.dart';
+import 'package:PiliPlus/peace/peace_policy.dart';
 import 'package:PiliPlus/utils/share_utils.dart';
 import 'package:PiliPlus/utils/theme_utils.dart';
 import 'package:PiliPlus/utils/utils.dart';
@@ -129,29 +130,33 @@ class _DynTopicPageState extends State<DynTopicPage>
           ),
         ),
       ),
-      fab: SlideTransition(
-        position: fabAnimation,
-        child: ViewSafeArea.fab(
-          minRight: kFloatingActionButtonMargin,
-          minBottom: kFloatingActionButtonMargin,
-          child: FloatingActionButton.extended(
-            onPressed: () {
-              if (_controller.isLogin) {
-                CreateDynPanel.onCreateDyn(
-                  context,
-                  topic: Pair(
-                    first: int.parse(_controller.topicId),
-                    second: _controller.topicName,
+      fab: Obx(
+        () => PeacePolicy.instance.isBlocked(PeaceCategory.dynamics)
+            ? const SizedBox.shrink()
+            : SlideTransition(
+                position: fabAnimation,
+                child: ViewSafeArea.fab(
+                  minRight: kFloatingActionButtonMargin,
+                  minBottom: kFloatingActionButtonMargin,
+                  child: FloatingActionButton.extended(
+                    onPressed: () {
+                      if (_controller.isLogin) {
+                        CreateDynPanel.onCreateDyn(
+                          context,
+                          topic: Pair(
+                            first: int.parse(_controller.topicId),
+                            second: _controller.topicName,
+                          ),
+                        );
+                      } else {
+                        SmartDialog.showToast('账号未登录');
+                      }
+                    },
+                    icon: const Icon(CustomIcons.topic_tag, size: 20),
+                    label: const Text('参与话题'),
                   ),
-                );
-              } else {
-                SmartDialog.showToast('账号未登录');
-              }
-            },
-            icon: const Icon(CustomIcons.topic_tag, size: 20),
-            label: const Text('参与话题'),
-          ),
-        ),
+                ),
+              ),
       ),
     );
   }
@@ -339,12 +344,16 @@ class _DynTopicPageState extends State<DynTopicPage>
           ],
         ),
         actions: [
-          IconButton(
-            onPressed: () => ShareUtils.shareText(
-              '${_controller.topicName} https://m.bilibili.com/topic-detail?topic_id=${_controller.topicId}',
-            ),
-            // https://www.bilibili.com/v/topic/detail?topic_id=${_controller.topicId}
-            icon: const Icon(MdiIcons.share),
+          Obx(
+            () => PeacePolicy.instance.isBlocked(PeaceCategory.sharing)
+                ? const SizedBox.shrink()
+                : IconButton(
+                    onPressed: () => ShareUtils.shareText(
+                      '${_controller.topicName} https://m.bilibili.com/topic-detail?topic_id=${_controller.topicId}',
+                    ),
+                    // https://www.bilibili.com/v/topic/detail?topic_id=${_controller.topicId}
+                    icon: const Icon(MdiIcons.share),
+                  ),
           ),
           PopupMenuButton(
             itemBuilder: (context) => [

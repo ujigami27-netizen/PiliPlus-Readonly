@@ -36,6 +36,7 @@ import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:PiliPlus/peace/peace_policy.dart';
 
 abstract final class PageUtils {
   static RelativeRect menuPosition(Offset offset) {
@@ -66,6 +67,12 @@ abstract final class PageUtils {
     BuildContext context, {
     required Map content,
   }) async {
+    if (!PeacePolicy.instance.guardUi(
+      PeaceCategory.sharing,
+      actionLabel: '分享至私信',
+    )) {
+      return;
+    }
     // if (kDebugMode) debugPrint(content.toString());
 
     List<UserModel> userList = <UserModel>[];

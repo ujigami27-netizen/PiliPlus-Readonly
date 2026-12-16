@@ -21,6 +21,7 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nativeapi/nativeapi.dart' as nativeapi;
+import 'package:PiliPlus/peace/peace_policy.dart';
 
 class MainApp extends StatefulWidget {
   const MainApp({super.key});
@@ -95,6 +96,7 @@ class _MainAppState extends PopScopeState<MainApp>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
+      PeacePolicy.instance.checkAutoRevert();
       _mainController
         ..checkUnreadDynamic()
         ..checkDefaultSearch(true)

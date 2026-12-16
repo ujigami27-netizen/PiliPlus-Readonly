@@ -29,6 +29,7 @@ import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 import 'package:pretty_qr_code/pretty_qr_code.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:PiliPlus/peace/peace_policy.dart';
 
 class SavePanel extends StatefulWidget {
   const SavePanel({
@@ -320,6 +321,13 @@ class _SavePanelState extends State<SavePanel>
       final picName =
           "${Constants.appName}_${itemType}_${DateFormatUtils.only0_9.format(DateTime.now())}";
       if (isShare) {
+        if (!PeacePolicy.instance.guardUi(
+          PeaceCategory.sharing,
+          actionLabel: '分享图片',
+        )) {
+          SmartDialog.dismiss();
+          return;
+        }
         Get.back();
         SmartDialog.dismiss();
         SharePlus.instance.share(

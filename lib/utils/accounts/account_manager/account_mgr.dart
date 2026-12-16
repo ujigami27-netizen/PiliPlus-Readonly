@@ -15,6 +15,8 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:PiliPlus/peace/peace_interceptor.dart';
+import 'package:PiliPlus/peace/peace_policy.dart';
 
 final _setCookieReg = RegExp('(?<=)(,)(?=[^;]+?=)');
 
@@ -158,6 +160,10 @@ class AccountManager extends Interceptor {
   }
 
   static void toast(DioException err) {
+    if (err.error case final PeaceBlockedException blocked) {
+      PeacePolicy.instance.showPeaceToast(blocked.message);
+      return;
+    }
     const skipShow = [
       'heartbeat',
       'history/report',
@@ -241,6 +247,9 @@ class AccountManager extends Interceptor {
   }
 
   static Future<String> dioError(DioException error) async {
+    if (error.error case final PeaceBlockedException blocked) {
+      return blocked.message;
+    }
     switch (error.type) {
       case .badCertificate:
         return '证书有误！';

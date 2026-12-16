@@ -24,6 +24,7 @@ import 'package:PiliPlus/utils/extension/theme_ext.dart';
 import 'package:PiliPlus/utils/image_utils.dart';
 import 'package:PiliPlus/utils/page_utils.dart';
 import 'package:PiliPlus/utils/request_utils.dart';
+import 'package:PiliPlus/peace/peace_policy.dart';
 import 'package:PiliPlus/utils/share_utils.dart';
 import 'package:PiliPlus/utils/storage_pref.dart';
 import 'package:cached_network_image_ce/cached_network_image.dart';
@@ -253,21 +254,24 @@ class AuthorPanel extends StatelessWidget {
                   style: TextStyle(fontSize: 14),
                 ),
               ),
-              ListTile(
-                title: const Text(
-                  '分享动态',
-                  style: TextStyle(fontSize: 14),
+              if (!PeacePolicy.instance.isBlocked(PeaceCategory.sharing)) ...[
+                ListTile(
+                  title: const Text(
+                    '分享动态',
+                    style: TextStyle(fontSize: 14),
+                  ),
+                  leading: const Icon(Icons.share_outlined, size: 19),
+                  onTap: () {
+                    Get.back();
+                    ShareUtils.shareText(
+                      '${HttpString.opusBaseUrl}/${item.idStr}',
+                    );
+                  },
+                  minLeadingWidth: 0,
                 ),
-                leading: const Icon(Icons.share_outlined, size: 19),
-                onTap: () {
-                  Get.back();
-                  ShareUtils.shareText(
-                    '${HttpString.opusBaseUrl}/${item.idStr}',
-                  );
-                },
-                minLeadingWidth: 0,
-              ),
-              if (BiliUtils.isDynOrArticle(commentType) &&
+              ],
+              if (!PeacePolicy.instance.isBlocked(PeaceCategory.sharing) &&
+                  BiliUtils.isDynOrArticle(commentType) &&
                   item.modules.moduleDynamic?.major?.blocked == null)
                 ListTile(
                   title: const Text('分享至消息', style: TextStyle(fontSize: 14)),
@@ -542,7 +546,9 @@ class AuthorPanel extends StatelessWidget {
                   },
                   minLeadingWidth: 0,
                 )
-              else
+              else if (!PeacePolicy.instance.isBlocked(
+                PeaceCategory.reportAndConflict,
+              ))
                 ListTile(
                   title: Text(
                     '举报',

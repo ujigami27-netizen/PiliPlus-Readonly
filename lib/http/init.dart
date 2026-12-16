@@ -20,6 +20,7 @@ import 'package:dio/dio.dart';
 import 'package:dio/io.dart';
 import 'package:dio_http2_adapter/dio_http2_adapter.dart';
 import 'package:flutter/foundation.dart' show kDebugMode, listEquals;
+import 'package:PiliPlus/peace/peace_interceptor.dart';
 
 class Request {
   static final gzip = ZLibDecoder(gzip: true);
@@ -226,6 +227,9 @@ class Request {
       ..httpClientAdapter = _enableHttp2
           ? Http2Adapter(connectionManager, fallbackAdapter: h11)
           : h11;
+
+    // PiliPeace: 网络层双通道只读拦截器（先于 RetryInterceptor 与 AccountManager）
+    dio.interceptors.add(const PeaceInterceptor());
 
     // 先于其他Interceptor
     if (Pref.retryCount != 0) {

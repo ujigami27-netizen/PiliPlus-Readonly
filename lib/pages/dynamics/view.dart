@@ -12,6 +12,7 @@ import 'package:PiliPlus/pages/main/controller.dart';
 import 'package:PiliPlus/utils/extension/get_ext.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart' hide DraggableScrollableSheet;
+import 'package:PiliPlus/peace/peace_policy.dart';
 
 class DynamicsPage extends StatefulWidget {
   const DynamicsPage({super.key});
@@ -30,7 +31,10 @@ class _DynamicsPageState extends CommonPageState<DynamicsPage>
   bool get wantKeepAlive => true;
 
   Widget _createDynamicBtn(ColorScheme colorScheme, {bool isRight = true}) =>
-      Container(
+      Obx(
+        () => PeacePolicy.instance.isBlocked(PeaceCategory.dynamics)
+            ? const SizedBox.shrink()
+            : Container(
         width: 34,
         height: 34,
         margin: isRight ? const .only(right: 16) : const .only(left: 16),
@@ -46,9 +50,10 @@ class _DynamicsPageState extends CommonPageState<DynamicsPage>
           icon: Icon(
             Icons.add,
             size: 18,
-            color: colorScheme.onSecondaryContainer,
+                color: colorScheme.onSecondaryContainer,
+              ),
+            ),
           ),
-        ),
       );
 
   Widget upPanelPart(ColorScheme colorScheme) {

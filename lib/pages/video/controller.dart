@@ -76,6 +76,7 @@ import 'package:get/get.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart' hide Subtitle;
+import 'package:PiliPlus/peace/peace_policy.dart';
 
 typedef SubtitleData = ({bool isData, String id});
 
@@ -622,6 +623,12 @@ class VideoDetailController extends GetxController
 
   /// 发送弹幕
   Future<void> showShootDanmakuSheet() async {
+    if (!PeacePolicy.instance.guardUi(
+      PeaceCategory.danmakuAndLiveChat,
+      actionLabel: '发送弹幕',
+    )) {
+      return;
+    }
     if (plPlayerController.dmState.contains(cid.value)) {
       SmartDialog.showToast('UP主已关闭弹幕');
       return;

@@ -1,4 +1,5 @@
 import 'package:PiliPlus/http/constants.dart';
+import 'package:PiliPlus/peace/peace_config.dart';
 
 abstract final class Api {
   // 推荐视频
@@ -411,8 +412,7 @@ abstract final class Api {
   static const String blackList = '/x/relation/blacks';
 
   // github 获取最新版
-  static const String latestApp =
-      'https://api.github.com/repos/bggRGjQaUbCoE/PiliPlus/releases';
+  static const String latestApp = PeaceConfig.latestReleaseApi;
 
   // 多少人在看
   // https://api.bilibili.com/x/player/online/total?aid=913663681&cid=1203559746&bvid=BV1MM4y1s7NZ&ts=56427838

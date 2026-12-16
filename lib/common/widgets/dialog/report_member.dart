@@ -1,5 +1,6 @@
 import 'package:PiliPlus/common/widgets/button/icon_button.dart';
 import 'package:PiliPlus/http/member.dart';
+import 'package:PiliPlus/peace/peace_policy.dart';
 import 'package:PiliPlus/utils/extension/theme_ext.dart';
 import 'package:PiliPlus/utils/theme_utils.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -16,6 +17,12 @@ Future<void> showMemberReportDialog(
   required Object? name,
   required Object mid,
 }) {
+  if (!PeacePolicy.instance.guardUi(
+    PeaceCategory.reportAndConflict,
+    actionLabel: '举报用户',
+  )) {
+    return Future.value();
+  }
   final Set<int> reason = {};
   int? reasonV2;
 

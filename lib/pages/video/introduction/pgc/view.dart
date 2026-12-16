@@ -20,6 +20,7 @@ import 'package:PiliPlus/pages/video/introduction/pgc/widgets/season.dart';
 import 'package:PiliPlus/pages/video/introduction/pgc/widgets/section.dart';
 import 'package:PiliPlus/pages/video/introduction/ugc/widgets/action_item.dart';
 import 'package:PiliPlus/utils/extension/get_ext.dart';
+import 'package:PiliPlus/peace/peace_policy.dart';
 import 'package:PiliPlus/utils/num_utils.dart';
 import 'package:PiliPlus/utils/page_utils.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -471,12 +472,16 @@ class _PgcIntroPageState extends State<PgcIntroPage> {
               text: '再看',
             ),
           ),
-          ActionItem(
-            icon: const Icon(FontAwesomeIcons.shareFromSquare),
-            onTap: () => introController.actionShareVideo(context),
-            selectStatus: false,
-            semanticsLabel: '转发',
-            text: NumUtils.numFormat(stat.share),
+          Obx(
+            () => PeacePolicy.instance.isBlocked(PeaceCategory.sharing)
+                ? const SizedBox.shrink()
+                : ActionItem(
+                    icon: const Icon(FontAwesomeIcons.shareFromSquare),
+                    onTap: () => introController.actionShareVideo(context),
+                    selectStatus: false,
+                    semanticsLabel: '转发',
+                    text: NumUtils.numFormat(stat.share),
+                  ),
           ),
         ],
       ),

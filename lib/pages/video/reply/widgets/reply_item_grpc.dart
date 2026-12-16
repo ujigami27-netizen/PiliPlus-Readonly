@@ -31,6 +31,7 @@ import 'package:PiliPlus/pages/article/view.dart';
 import 'package:PiliPlus/pages/dynamics/widgets/vote.dart';
 import 'package:PiliPlus/pages/member/widget/medal_widget.dart';
 import 'package:PiliPlus/pages/save_panel/view.dart';
+import 'package:PiliPlus/peace/peace_policy.dart';
 import 'package:PiliPlus/pages/video/controller.dart';
 import 'package:PiliPlus/pages/video/reply/widgets/reply_header_layout.dart';
 import 'package:PiliPlus/pages/video/reply/widgets/reply_layout.dart';
@@ -1213,7 +1214,9 @@ class ReplyItemGrpc extends StatelessWidget {
               style: TextStyle(fontSize: 14, color: errorColor),
             ),
           )
-        else
+        else if (!PeacePolicy.instance.isBlocked(
+          PeaceCategory.reportAndConflict,
+        ))
           ListTile(
             onTap: () {
               Get.back();
@@ -1249,7 +1252,10 @@ class ReplyItemGrpc extends StatelessWidget {
             leading: Icon(Icons.error_outline, color: errorColor, size: 19),
             title: Text('举报', style: style.copyWith(color: errorColor)),
           ),
-        if (replyLevel == 1 && !isSubReply && ownerMid == upMid)
+        if (replyLevel == 1 &&
+            !isSubReply &&
+            ownerMid == upMid &&
+            !PeacePolicy.instance.isBlocked(PeaceCategory.comments))
           ListTile(
             onTap: () {
               Get.back();

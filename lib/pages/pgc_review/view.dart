@@ -9,6 +9,7 @@ import 'package:PiliPlus/utils/extension/scroll_controller_ext.dart';
 import 'package:PiliPlus/utils/extension/theme_ext.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:PiliPlus/peace/peace_policy.dart';
 
 class PgcReviewPage extends StatefulWidget {
   const PgcReviewPage({
@@ -106,10 +107,13 @@ class _PgcReviewPageState extends State<PgcReviewPage>
           ),
         ],
       ),
-      fab: ViewSafeArea.bottom(
-        minRight: kFloatingActionButtonMargin,
-        minBottom: kFloatingActionButtonMargin,
-        child: FloatingActionButton(
+      fab: Obx(
+        () => PeacePolicy.instance.isBlocked(PeaceCategory.pgcReview)
+            ? const SizedBox.shrink()
+            : ViewSafeArea.bottom(
+                minRight: kFloatingActionButtonMargin,
+                minBottom: kFloatingActionButtonMargin,
+                child: FloatingActionButton(
           onPressed: () => showDialog(
             context: context,
             builder: (context) => SimpleDialog(
@@ -120,6 +124,12 @@ class _PgcReviewPageState extends State<PgcReviewPage>
                   child: const Text('写短评', style: TextStyle(fontSize: 14)),
                   onPressed: () {
                     Get.back();
+                    if (!PeacePolicy.instance.guardUi(
+                      PeaceCategory.pgcReview,
+                      actionLabel: '写短评',
+                    )) {
+                      return;
+                    }
                     showModalBottomSheet(
                       context: context,
                       useSafeArea: true,
@@ -135,21 +145,29 @@ class _PgcReviewPageState extends State<PgcReviewPage>
                 ),
                 DialogOption(
                   child: const Text('写长评', style: TextStyle(fontSize: 14)),
-                  onPressed: () => Get
-                    ..back()
-                    ..toNamed(
+                  onPressed: () {
+                    Get.back();
+                    if (!PeacePolicy.instance.guardUi(
+                      PeaceCategory.pgcReview,
+                      actionLabel: '写长评',
+                    )) {
+                      return;
+                    }
+                    Get.toNamed(
                       '/webview',
                       parameters: {
                         'url':
                             'https://member.bilibili.com/article-text/mobile?theme=${theme.isDark ? 1 : 0}&media_id=${widget.mediaId}',
                       },
-                    ),
+                    );
+                  },
                 ),
               ],
             ),
           ),
-          child: const Icon(Icons.edit),
-        ),
+                child: const Icon(Icons.edit),
+              ),
+            ),
       ),
     );
   }

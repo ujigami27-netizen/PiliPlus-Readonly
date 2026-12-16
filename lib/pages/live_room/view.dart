@@ -60,6 +60,7 @@ import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:piliplus_share/resize_image/image.dart';
 import 'package:screen_brightness_platform_interface/screen_brightness_platform_interface.dart';
+import 'package:PiliPlus/peace/peace_policy.dart';
 
 const _kBtnSize = 34.0;
 const _kBtnIconSize = 22.0;
@@ -593,7 +594,8 @@ class _LiveRoomPageState extends State<LiveRoomPage>
         ],
       ),
     ),
-    if (PlatformUtils.isMobile)
+    if (PlatformUtils.isMobile &&
+        !PeacePolicy.instance.isBlocked(PeaceCategory.sharing))
       PopupMenuItem(
         height: 40,
         onTap: () => ShareUtils.shareText(liveController.liveUrl),
@@ -619,7 +621,8 @@ class _LiveRoomPageState extends State<LiveRoomPage>
           ],
         ),
       ),
-    if (liveController.roomInfoH5.value != null)
+    if (liveController.roomInfoH5.value != null &&
+        !PeacePolicy.instance.isBlocked(PeaceCategory.sharing))
       PopupMenuItem(
         height: 40,
         onTap: () {
@@ -706,41 +709,52 @@ class _LiveRoomPageState extends State<LiveRoomPage>
       ),
       child: Padding(
         padding: const .only(top: 5, left: 10, right: 10),
-        child: GestureDetector(
-          behavior: .opaque,
-          onTap: liveController.onSendDanmaku,
-          child: Padding(
-            padding: const .only(top: 5, bottom: 10),
-            child: Align(
-              alignment: .topCenter,
-              child: Row(
-                spacing: 6,
-                children: [
-                  Obx(_buildDmBtn),
-                  ?medalBtn,
-                  const Expanded(
-                    child: Text('发送弹幕', style: TextStyle(color: baseWhite)),
-                  ),
-                  likeBtn(),
-                  SizedBox.square(
-                    dimension: _kBtnSize,
-                    child: IconButton(
-                      style: const ButtonStyle(
-                        padding: WidgetStatePropertyAll(.zero),
-                      ),
-                      onPressed: () => liveController.onSendDanmaku(true),
-                      icon: const Icon(
-                        size: _kBtnIconSize,
-                        color: baseWhite,
-                        Icons.emoji_emotions_outlined,
+        child: Obx(() {
+          final blocked = PeacePolicy.instance.isBlocked(
+            PeaceCategory.danmakuAndLiveChat,
+          );
+          return GestureDetector(
+            behavior: .opaque,
+            onTap: blocked ? null : liveController.onSendDanmaku,
+            child: Padding(
+              padding: const .only(top: 5, bottom: 10),
+              child: Align(
+                alignment: .topCenter,
+                child: Row(
+                  spacing: 6,
+                  children: [
+                    Obx(_buildDmBtn),
+                    ?medalBtn,
+                    Expanded(
+                      child: Text(
+                        blocked ? '平和模式 · 仅限观播' : '发送弹幕',
+                        style: TextStyle(
+                          color: blocked ? Colors.white54 : baseWhite,
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                    likeBtn(),
+                    if (!blocked)
+                      SizedBox.square(
+                        dimension: _kBtnSize,
+                        child: IconButton(
+                          style: const ButtonStyle(
+                            padding: WidgetStatePropertyAll(.zero),
+                          ),
+                          onPressed: () => liveController.onSendDanmaku(true),
+                          icon: const Icon(
+                            size: _kBtnIconSize,
+                            color: baseWhite,
+                            Icons.emoji_emotions_outlined,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
-          ),
-        ),
+          );
+        }),
       ),
     );
     return Stack(

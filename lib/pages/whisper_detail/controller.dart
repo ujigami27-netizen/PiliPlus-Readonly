@@ -15,6 +15,7 @@ import 'package:fixnum/fixnum.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:PiliPlus/peace/peace_policy.dart';
 
 class WhisperDetailController extends CommonListController<RspSessionMsg, Msg> {
   late final account = Accounts.main;
@@ -80,6 +81,12 @@ class WhisperDetailController extends CommonListController<RspSessionMsg, Msg> {
     MsgType? msgType,
     int? index,
   }) async {
+    if (!PeacePolicy.instance.guardUi(
+      PeaceCategory.directMessages,
+      actionLabel: '发送私信',
+    )) {
+      return;
+    }
     // debug
     // if (loadingState.value case Success(:final response)) {
     //   final list = List.of(response ?? <Msg>[])

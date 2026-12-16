@@ -1,6 +1,7 @@
 import 'package:PiliPlus/common/widgets/button/icon_button.dart';
 import 'package:PiliPlus/common/widgets/radio_widget.dart';
 import 'package:PiliPlus/http/loading_state.dart';
+import 'package:PiliPlus/peace/peace_policy.dart';
 import 'package:PiliPlus/utils/extension/string_ext.dart';
 import 'package:PiliPlus/utils/storage_pref.dart';
 import 'package:PiliPlus/utils/utils.dart';
@@ -29,6 +30,12 @@ Future<void> autoWrapReportDialog(
   ReasonCheck withContent = _kReportCheck,
   ReasonCheck contentRequired = _kReportCheck,
 }) {
+  if (!PeacePolicy.instance.guardUi(
+    PeaceCategory.reportAndConflict,
+    actionLabel: '举报',
+  )) {
+    return Future.value();
+  }
   int? reasonType;
   String? reasonDesc;
   bool banUid = false;

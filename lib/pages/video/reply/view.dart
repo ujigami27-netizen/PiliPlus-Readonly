@@ -17,6 +17,7 @@ import 'package:PiliPlus/pages/video/reply/widgets/reply_item_grpc.dart';
 import 'package:PiliPlus/utils/feed_back.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:PiliPlus/peace/peace_policy.dart';
 
 class VideoReplyPanel extends StatefulWidget {
   const VideoReplyPanel({
@@ -117,12 +118,15 @@ class _VideoReplyPanelState extends State<VideoReplyPanel>
               Obx(() => _buildBody(controller.loadingState.value)),
             ],
           ),
-          fab: SlideTransition(
-            position: fabAnimation,
-            child: ViewSafeArea.bottom(
-              minRight: kFloatingActionButtonMargin,
-              minBottom: kFloatingActionButtonMargin,
-              child: FloatingActionButton(
+          fab: Obx(
+            () => PeacePolicy.instance.isBlocked(PeaceCategory.comments)
+                ? const SizedBox.shrink()
+                : SlideTransition(
+                    position: fabAnimation,
+                    child: ViewSafeArea.bottom(
+                      minRight: kFloatingActionButtonMargin,
+                      minBottom: kFloatingActionButtonMargin,
+                      child: FloatingActionButton(
                 heroTag: null,
                 onPressed: () {
                   feedBack();
@@ -133,10 +137,11 @@ class _VideoReplyPanelState extends State<VideoReplyPanel>
                     mentionItem: controller.mentionItem,
                   );
                 },
-                tooltip: '发表评论',
-                child: const Icon(Icons.reply),
-              ),
-            ),
+                        tooltip: '发表评论',
+                        child: const Icon(Icons.reply),
+                      ),
+                    ),
+                  ),
           ),
         ),
       ),

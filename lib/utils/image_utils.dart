@@ -23,6 +23,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as path;
 import 'package:saver_gallery/saver_gallery.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:PiliPlus/peace/peace_policy.dart';
 
 abstract final class ImageUtils {
   static bool silentDownImg = Pref.silentDownImg;
@@ -32,6 +33,12 @@ abstract final class ImageUtils {
 
   // 图片分享
   static Future<void> onShareImg(String url) async {
+    if (!PeacePolicy.instance.guardUi(
+      PeaceCategory.sharing,
+      actionLabel: '分享图片',
+    )) {
+      return;
+    }
     try {
       SmartDialog.showLoading();
       final res = await CacheManager.manager.getSingleFile(

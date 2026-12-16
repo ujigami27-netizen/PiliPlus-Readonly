@@ -20,6 +20,7 @@ import 'package:PiliPlus/pages/fav_detail/widget/fav_video_card.dart';
 import 'package:PiliPlus/utils/bili_utils.dart';
 import 'package:PiliPlus/utils/grid.dart';
 import 'package:PiliPlus/utils/request_utils.dart';
+import 'package:PiliPlus/peace/peace_policy.dart';
 import 'package:PiliPlus/utils/share_utils.dart';
 import 'package:PiliPlus/utils/utils.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -166,7 +167,9 @@ class _FavDetailPageState extends State<FavDetailPage>
       ),
       Obx(() {
         final attr = controller.folderInfo.value.attr;
-        return attr == -1 || !BiliUtils.isPublicFav(attr)
+        return attr == -1 ||
+                !BiliUtils.isPublicFav(attr) ||
+                PeacePolicy.instance.isBlocked(PeaceCategory.sharing)
             ? const SizedBox.shrink()
             : IconButton(
                 iconSize: 22,

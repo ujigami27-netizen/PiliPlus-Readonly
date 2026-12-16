@@ -5,6 +5,7 @@ import 'package:PiliPlus/utils/page_utils.dart';
 import 'package:PiliPlus/utils/request_utils.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:PiliPlus/peace/peace_policy.dart';
 
 class ActionPanel extends StatelessWidget {
   const ActionPanel({
@@ -34,7 +35,14 @@ class ActionPanel extends StatelessWidget {
           child: Builder(
             builder: (context) {
               return TextButton.icon(
-                onPressed: () => showModalBottomSheet(
+                onPressed: () {
+                  if (!PeacePolicy.instance.guardUi(
+                    PeaceCategory.dynamics,
+                    actionLabel: '转发动态',
+                  )) {
+                    return;
+                  }
+                  showModalBottomSheet(
                   context: context,
                   isScrollControlled: true,
                   useSafeArea: true,
@@ -50,7 +58,8 @@ class ActionPanel extends StatelessWidget {
                     replyInfo: item.basic?.replyInfo,
                     mentionItem: item.modules.moduleAuthor?.mentionItem,
                   ),
-                ),
+                );
+                },
                 icon: Icon(
                   FontAwesomeIcons.shareFromSquare,
                   size: 16,

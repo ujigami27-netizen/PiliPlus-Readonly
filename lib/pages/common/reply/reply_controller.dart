@@ -18,6 +18,7 @@ import 'package:fixnum/fixnum.dart' show Int64;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:PiliPlus/peace/peace_policy.dart';
 
 mixin MainReplyLocateMixin on ReplyLocateMixin<MainListReply> {
   final Map args = Get.arguments ?? const {};
@@ -245,6 +246,12 @@ abstract class ReplyController<R> extends CommonListController<R, ReplyInfo> {
     int? replyType,
     MentionItem? mentionItem,
   }) {
+    if (!PeacePolicy.instance.guardUi(
+      PeaceCategory.comments,
+      actionLabel: '发表评论',
+    )) {
+      return;
+    }
     if (loadingState.value case Error(:final errMsg, :final code)) {
       if (errMsg != null && (code == 12061 || code == 12002)) {
         SmartDialog.showToast(errMsg);

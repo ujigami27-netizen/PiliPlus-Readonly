@@ -45,6 +45,7 @@ import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:PiliPlus/peace/peace_policy.dart';
 
 class DynamicDetailPage extends StatefulWidget {
   const DynamicDetailPage({super.key});
@@ -540,11 +541,18 @@ class _DynamicDetailPageState extends CommonDynPageMultiState<DynamicDetailPage>
                               icon: FontAwesomeIcons.shareFromSquare,
                               text: '转发',
                               stat: forward,
-                              onPressed: (_) => showModalBottomSheet(
-                                context: context,
-                                useSafeArea: true,
-                                isScrollControlled: true,
-                                builder: (context) => RepostPanel(
+                              onPressed: (_) {
+                                if (!PeacePolicy.instance.guardUi(
+                                  PeaceCategory.dynamics,
+                                  actionLabel: '转发动态',
+                                )) {
+                                  return;
+                                }
+                                showModalBottomSheet(
+                                  context: context,
+                                  useSafeArea: true,
+                                  isScrollControlled: true,
+                                  builder: (context) => RepostPanel(
                                   item: dynItem,
                                   onSuccess: () {
                                     if (forward != null) {
@@ -557,10 +565,11 @@ class _DynamicDetailPageState extends CommonDynPageMultiState<DynamicDetailPage>
                                     oid: controller.oid,
                                     replyType: controller.replyType,
                                   ),
-                                  mentionItem:
-                                      dynItem.modules.moduleAuthor?.mentionItem,
-                                ),
-                              ),
+                                    mentionItem:
+                                        dynItem.modules.moduleAuthor?.mentionItem,
+                                  ),
+                                );
+                              },
                             );
                           },
                         ),

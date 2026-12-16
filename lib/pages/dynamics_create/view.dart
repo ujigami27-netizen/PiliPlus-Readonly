@@ -35,6 +35,7 @@ import 'package:flutter/services.dart' show LengthLimitingTextInputFormatter;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart' hide showTimePicker;
+import 'package:PiliPlus/peace/peace_policy.dart';
 
 class CreateDynPanel extends CommonRichTextPubPage {
   const CreateDynPanel({
@@ -72,7 +73,14 @@ class CreateDynPanel extends CommonRichTextPubPage {
     Pair<int, String>? topic,
     ({Object dynId, Object? repostDynId})? editConfig,
     VoidCallback? onSuccess,
-  }) => showModalBottomSheet(
+  }) {
+    if (!PeacePolicy.instance.guardUi(
+      PeaceCategory.dynamics,
+      actionLabel: editConfig != null ? '编辑动态' : '发布动态',
+    )) {
+      return;
+    }
+    showModalBottomSheet(
     context: context,
     useSafeArea: true,
     isScrollControlled: true,
@@ -96,6 +104,7 @@ class CreateDynPanel extends CommonRichTextPubPage {
       ),
     ),
   );
+  }
 }
 
 class _CreateDynPanelState extends CommonRichTextPubPageState<CreateDynPanel> {

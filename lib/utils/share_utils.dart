@@ -7,6 +7,7 @@ import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/rendering.dart' show Rect;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:PiliPlus/peace/peace_policy.dart';
 
 abstract final class ShareUtils {
   static bool? _isIpad;
@@ -26,6 +27,12 @@ abstract final class ShareUtils {
   }
 
   static Future<void> shareText(String text) async {
+    if (!PeacePolicy.instance.guardUi(
+      PeaceCategory.sharing,
+      actionLabel: '分享内容',
+    )) {
+      return;
+    }
     if (PlatformUtils.isDesktop) {
       Utils.copyText(text);
       return;

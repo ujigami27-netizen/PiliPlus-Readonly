@@ -1,6 +1,8 @@
 import 'package:PiliPlus/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo;
 import 'package:PiliPlus/http/reply.dart';
+import 'package:PiliPlus/peace/peace_policy.dart';
+import 'package:get/get.dart';
 import 'package:PiliPlus/utils/accounts.dart';
 import 'package:PiliPlus/utils/feed_back.dart';
 import 'package:PiliPlus/utils/num_utils.dart';
@@ -123,27 +125,31 @@ class ZanButtonGrpc extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        SizedBox(
-          height: 32,
-          child: TextButton(
-            style: const ButtonStyle(
-              visualDensity: .compact,
-              tapTargetSize: .shrinkWrap,
-              padding: WidgetStatePropertyAll(.zero),
-              minimumSize: WidgetStatePropertyAll(.square(40)),
-            ),
-            onPressed: isLogin
-                ? () => wrapProcessing(onHateReply)
-                : _toastNotLogin,
-            child: Icon(
-              isDislike
-                  ? FontAwesomeIcons.solidThumbsDown
-                  : FontAwesomeIcons.thumbsDown,
-              size: 16,
-              color: isDislike ? primary : outline,
-              semanticLabel: isDislike ? '已踩' : '点踩',
-            ),
-          ),
+        Obx(
+          () => PeacePolicy.instance.isBlocked(PeaceCategory.comments)
+              ? const SizedBox.shrink()
+              : SizedBox(
+                  height: 32,
+                  child: TextButton(
+                    style: const ButtonStyle(
+                      visualDensity: .compact,
+                      tapTargetSize: .shrinkWrap,
+                      padding: WidgetStatePropertyAll(.zero),
+                      minimumSize: WidgetStatePropertyAll(.square(40)),
+                    ),
+                    onPressed: isLogin
+                        ? () => wrapProcessing(onHateReply)
+                        : _toastNotLogin,
+                    child: Icon(
+                      isDislike
+                          ? FontAwesomeIcons.solidThumbsDown
+                          : FontAwesomeIcons.thumbsDown,
+                      size: 16,
+                      color: isDislike ? primary : outline,
+                      semanticLabel: isDislike ? '已踩' : '点踩',
+                    ),
+                  ),
+                ),
         ),
         SizedBox(
           height: 32,

@@ -27,6 +27,7 @@ import 'package:get/get.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart' show NativePlayer;
+import 'package:PiliPlus/peace/peace_policy.dart';
 
 const _kBtnHeight = 30.0;
 
@@ -148,15 +149,21 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
   }
 
   Widget _dmBtn() {
-    return ComBtn(
-      height: _kBtnHeight,
-      tooltip: '发弹幕',
-      icon: const Icon(
-        size: 18,
-        Icons.comment_outlined,
-        color: Colors.white,
-      ),
-      onTap: widget.onSendDanmaku,
+    return Obx(
+      () => PeacePolicy.instance.isBlocked(
+            PeaceCategory.danmakuAndLiveChat,
+          )
+          ? const SizedBox.shrink()
+          : ComBtn(
+              height: _kBtnHeight,
+              tooltip: '发弹幕',
+              icon: const Icon(
+                size: 18,
+                Icons.comment_outlined,
+                color: Colors.white,
+              ),
+              onTap: widget.onSendDanmaku,
+            ),
     );
   }
 

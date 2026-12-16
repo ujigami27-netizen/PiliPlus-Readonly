@@ -12,6 +12,7 @@ import 'package:PiliPlus/pages/common/reply/fold/reply_fold_mixin.dart';
 import 'package:PiliPlus/pages/common/reply/reply_controller.dart';
 import 'package:PiliPlus/pages/video/reply_new/view.dart';
 import 'package:PiliPlus/pages/video/reply_reply/tree.dart';
+import 'package:PiliPlus/peace/peace_policy.dart';
 import 'package:PiliPlus/utils/id_utils.dart';
 import 'package:PiliPlus/utils/storage_pref.dart';
 import 'package:extended_nested_scroll_view/extended_nested_scroll_view.dart';
@@ -226,6 +227,12 @@ class VideoReplyReplyController extends ReplyController
     covariant int index = -1,
     MentionItem? mentionItem,
   }) async {
+    if (!PeacePolicy.instance.guardUi(
+      PeaceCategory.comments,
+      actionLabel: '回复评论',
+    )) {
+      return;
+    }
     assert(index != -1 || replyItem.root == replyItem.id);
 
     if (await _sendReply(replyItem) case final replyInfo?) {

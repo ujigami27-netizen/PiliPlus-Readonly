@@ -51,6 +51,7 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:get/get.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:PiliPlus/peace/peace_policy.dart';
 
 class UgcIntroPanel extends StatefulWidget {
   const UgcIntroPanel({
@@ -475,16 +476,18 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
             ),
           ),
           Obx(
-            () => ActionItem(
-              icon: const Icon(FontAwesomeIcons.thumbsDown),
-              selectIcon: const Icon(FontAwesomeIcons.solidThumbsDown),
-              onTap: () => introController.handleAction(
-                introController.actionDislikeVideo,
-              ),
-              selectStatus: introController.hasDislike.value,
-              semanticsLabel: '点踩',
-              text: "点踩",
-            ),
+            () => PeacePolicy.instance.isBlocked(PeaceCategory.reportAndConflict)
+                ? const SizedBox.shrink()
+                : ActionItem(
+                    icon: const Icon(FontAwesomeIcons.thumbsDown),
+                    selectIcon: const Icon(FontAwesomeIcons.solidThumbsDown),
+                    onTap: () => introController.handleAction(
+                      introController.actionDislikeVideo,
+                    ),
+                    selectStatus: introController.hasDislike.value,
+                    semanticsLabel: '点踩',
+                    text: "点踩",
+                  ),
           ),
           Obx(
             () => ActionItem(
@@ -529,12 +532,16 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
               text: '再看',
             ),
           ),
-          ActionItem(
-            icon: const Icon(FontAwesomeIcons.shareFromSquare),
-            onTap: () => introController.actionShareVideo(context),
-            selectStatus: false,
-            semanticsLabel: '分享',
-            text: !isLoading ? NumUtils.numFormat(stat!.share!) : null,
+          Obx(
+            () => PeacePolicy.instance.isBlocked(PeaceCategory.sharing)
+                ? const SizedBox.shrink()
+                : ActionItem(
+                    icon: const Icon(FontAwesomeIcons.shareFromSquare),
+                    onTap: () => introController.actionShareVideo(context),
+                    selectStatus: false,
+                    semanticsLabel: '分享',
+                    text: !isLoading ? NumUtils.numFormat(stat!.share!) : null,
+                  ),
           ),
         ],
       ),

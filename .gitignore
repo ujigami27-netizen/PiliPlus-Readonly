@@ -152,3 +152,5 @@ dist
 test*
 !/test/
 !/test/**
+android/app/pilipeace_release.jks
+android/key.properties

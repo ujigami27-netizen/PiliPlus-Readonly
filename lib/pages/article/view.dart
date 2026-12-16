@@ -38,6 +38,7 @@ import 'package:PiliPlus/utils/image_utils.dart';
 import 'package:PiliPlus/utils/num_utils.dart';
 import 'package:PiliPlus/utils/page_utils.dart';
 import 'package:PiliPlus/utils/reply_scheme_helper.dart';
+import 'package:PiliPlus/peace/peace_policy.dart';
 import 'package:PiliPlus/utils/share_utils.dart';
 import 'package:PiliPlus/utils/utils.dart';
 import 'package:cached_network_image_ce/cached_network_image.dart';
@@ -333,8 +334,9 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
       PopupMenuButton(
         icon: const Icon(Icons.more_vert, size: 19),
         itemBuilder: (BuildContext context) => <PopupMenuEntry>[
-          PopupMenuItem(
-            onTap: () => ShareUtils.shareText(controller.url),
+          if (!PeacePolicy.instance.isBlocked(PeaceCategory.sharing))
+            PopupMenuItem(
+              onTap: () => ShareUtils.shareText(controller.url),
             child: const Row(
               spacing: 10,
               mainAxisSize: .min,
@@ -355,7 +357,8 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
               ],
             ),
           ),
-          if (controller.commentType == 12 &&
+          if (!PeacePolicy.instance.isBlocked(PeaceCategory.sharing) &&
+              controller.commentType == 12 &&
               controller.stats.value != null &&
               controller.opusData?.modules.moduleBlocked == null)
             PopupMenuItem(
@@ -482,19 +485,22 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
                   padding: .only(bottom: padding.bottom),
                   child: Row(
                     children: [
-                      Expanded(
-                        child: Builder(
-                          builder: (btnContext) {
-                            final forward = stats.forward;
-                            return textIconButton(
-                              text: '转发',
-                              icon: FontAwesomeIcons.shareFromSquare,
-                              stat: forward,
-                              onPressed: () => _onRepost(btnContext, forward),
-                            );
-                          },
+                      if (!PeacePolicy.instance.isBlocked(
+                        PeaceCategory.dynamics,
+                      ))
+                        Expanded(
+                          child: Builder(
+                            builder: (btnContext) {
+                              final forward = stats.forward;
+                              return textIconButton(
+                                text: '转发',
+                                icon: FontAwesomeIcons.shareFromSquare,
+                                stat: forward,
+                                onPressed: () => _onRepost(btnContext, forward),
+                              );
+                            },
+                          ),
                         ),
-                      ),
                       // Expanded(
                       //   child: textIconButton(
                       //     text: '分享',

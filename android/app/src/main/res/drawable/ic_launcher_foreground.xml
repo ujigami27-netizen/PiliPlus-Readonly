@@ -1,11 +1,69 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:height="108dp"
     android:width="108dp"
-    android:viewportWidth="108.0"
-    android:viewportHeight="108.0">
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Classic Bilibili TV antennas -->
     <path
-        android:fillColor="@color/ic_launcher_foreground"
-        android:pathData="M56,54L39.78,54l2.22,-10.94h14c3.02,0 5.47,2.45 5.47,5.47 0,3.02 -2.45,5.47 -5.47,5.47zM56,35.77h-9.62l-7.13,36.45h7.51L48.92,61.29h7.08c7.05,0 12.76,-5.71 12.76,-12.76 0,-7.05 -5.71,-12.76 -12.76,-12.76z"
-        android:fillType="evenOdd" />
+        android:pathData="M39.5,27.5 L47,37.5"
+        android:strokeWidth="4.4"
+        android:strokeColor="@color/ic_launcher_foreground"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M68.5,27.5 L61,37.5"
+        android:strokeWidth="4.4"
+        android:strokeColor="@color/ic_launcher_foreground"
+        android:strokeLineCap="round" />
+    <!-- Classic Bilibili rounded TV body -->
+    <path
+        android:pathData="M35.5,37.5 H72.5 A9.5,9.5 0 0,1 82,47 V68 A9.5,9.5 0 0,1 72.5,77.5 H35.5 A9.5,9.5 0 0,1 26,68 V47 A9.5,9.5 0 0,1 35.5,37.5 Z"
+        android:strokeWidth="4.4"
+        android:strokeColor="@color/ic_launcher_foreground"
+        android:strokeLineJoin="round" />
+    <!-- Classic TV feet -->
+    <path
+        android:pathData="M36,79.5 L39,79.5"
+        android:strokeWidth="4.0"
+        android:strokeColor="@color/ic_launcher_foreground"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M69,79.5 L72,79.5"
+        android:strokeWidth="4.0"
+        android:strokeColor="@color/ic_launcher_foreground"
+        android:strokeLineCap="round" />
+    <!-- Letter 'p': clean stem + open circular bowl aligned to x-height 52.6..63.0 -->
+    <path
+        android:pathData="M38.2,52.6 V68.4"
+        android:strokeWidth="3.3"
+        android:strokeColor="@color/ic_launcher_foreground"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M38.2,57.8 A5.2,5.2 0 1,1 48.6,57.8 A5.2,5.2 0 1,1 38.2,57.8 Z"
+        android:strokeWidth="3.2"
+        android:strokeColor="@color/ic_launcher_foreground" />
+    <!-- Letter 'i' #1: dot + stem -->
+    <path
+        android:pathData="M54.8,47.2 A2.0,2.0 0 1,1 54.8,51.2 A2.0,2.0 0 1,1 54.8,47.2 Z"
+        android:fillColor="@color/ic_launcher_foreground" />
+    <path
+        android:pathData="M54.8,54.2 V63.0"
+        android:strokeWidth="3.3"
+        android:strokeColor="@color/ic_launcher_foreground"
+        android:strokeLineCap="round" />
+    <!-- Letter 'l': tall stem -->
+    <path
+        android:pathData="M62.0,47.2 V63.0"
+        android:strokeWidth="3.3"
+        android:strokeColor="@color/ic_launcher_foreground"
+        android:strokeLineCap="round" />
+    <!-- Letter 'i' #2: dot + stem -->
+    <path
+        android:pathData="M69.2,47.2 A2.0,2.0 0 1,1 69.2,51.2 A2.0,2.0 0 1,1 69.2,47.2 Z"
+        android:fillColor="@color/ic_launcher_foreground" />
+    <path
+        android:pathData="M69.2,54.2 V63.0"
+        android:strokeWidth="3.3"
+        android:strokeColor="@color/ic_launcher_foreground"
+        android:strokeLineCap="round" />
 </vector>

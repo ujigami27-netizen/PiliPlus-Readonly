@@ -28,9 +28,9 @@ abstract final class Update {
           extra: {'account': const NoAccount()},
         ),
       );
-      if (res.data is Map || res.data.isEmpty) {
+      if (res.data is! List || (res.data as List).isEmpty) {
         if (!isAuto) {
-          SmartDialog.showToast('检查更新失败，GitHub接口未返回数据，请检查网络');
+          SmartDialog.showToast('暂无可用的 PiliPeace 发布版本或无法访问 GitHub');
         }
         return;
       }
@@ -66,7 +66,7 @@ abstract final class Update {
                       Text('${data['body']}'),
                       TextButton(
                         onPressed: () => PageUtils.launchURL(
-                          '${Constants.sourceCodeUrl}/commits/main',
+                          data['html_url'] ?? '${Constants.sourceCodeUrl}/releases',
                         ),
                         child: Text(
                           "点此查看完整更新(即commit)内容",
@@ -112,6 +112,9 @@ abstract final class Update {
       }
     } catch (e) {
       if (kDebugMode) debugPrint('failed to check update: $e');
+      if (!isAuto) {
+        SmartDialog.showToast('检查更新失败，请检查网络或仓库发布状态');
+      }
     }
   }
 

@@ -28,6 +28,7 @@ import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart' hide ListTile;
+import 'package:PiliPlus/peace/peace_config.dart';
 
 class AboutPage extends StatefulWidget {
   const AboutPage({super.key, this.showAppBar = true});
@@ -123,9 +124,9 @@ class _AboutPageState extends State<AboutPage> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Text(
-                        '使用Flutter开发的B站第三方客户端',
+                        PeaceConfig.appTagline,
                         style: TextStyle(color: outline),
-                        semanticsLabel: '与你一起，发现不一样的世界',
+                        semanticsLabel: PeaceConfig.appTagline,
                       ),
                       const Icon(
                         Icons.accessibility_new,
@@ -172,8 +173,19 @@ Commit Hash: ${BuildConfig.commitHash}''',
                 ListTile(
                   onTap: () => PageUtils.launchURL(Constants.sourceCodeUrl),
                   leading: const Icon(Icons.code),
-                  title: const Text('Source Code'),
+                  title: const Text('PiliPeace 仓库'),
                   subtitle: Text(Constants.sourceCodeUrl, style: subTitleStyle),
+                ),
+                ListTile(
+                  onTap: () => PageUtils.launchURL(
+                    PeaceConfig.upstreamSourceCodeUrl,
+                  ),
+                  leading: const Icon(Icons.account_tree_outlined),
+                  title: const Text('上游项目 (PiliPlus)'),
+                  subtitle: Text(
+                    PeaceConfig.upstreamSourceCodeUrl,
+                    style: subTitleStyle,
+                  ),
                 ),
                 if (Platform.isAndroid)
                   ListTile(
