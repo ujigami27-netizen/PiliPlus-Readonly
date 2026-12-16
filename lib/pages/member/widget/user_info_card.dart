@@ -1,3 +1,4 @@
+import 'package:PiliPlus/peace/peace_policy.dart';
 import 'package:PiliPlus/common/assets.dart';
 import 'package:PiliPlus/common/style.dart';
 import 'package:PiliPlus/common/widgets/avatars.dart';
@@ -565,7 +566,8 @@ class UserInfoCard extends StatelessWidget {
           spacing: 10,
           mainAxisSize: .min,
           children: [
-            if (!isOwner)
+            if (!isOwner &&
+                !PeacePolicy.instance.isBlocked(PeaceCategory.directMessages))
               IconButton.outlined(
                 onPressed: () {
                   if (Accounts.main.isLogin) {

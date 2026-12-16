@@ -374,24 +374,21 @@ class _MemberPageState extends State<MemberPage> {
       icon: const Icon(Icons.more_vert),
       itemBuilder: (_) => <PopupMenuEntry>[
         if (_userController.account.mid != _mid) ...[
-          if (_userController.relation.value == 128 ||
-              !PeacePolicy.instance.isBlocked(PeaceCategory.reportAndConflict))
-            PopupMenuItem(
-              onTap: () => _userController.blockUser(context),
-              child: Row(
-                spacing: 10,
-                mainAxisSize: .min,
-                children: [
-                  const Icon(Icons.block, size: 19),
-                  Text(
-                    _userController.relation.value != 128 ? '加入黑名单' : '移除黑名单',
-                  ),
-                ],
-              ),
+          PopupMenuItem(
+            onTap: () => _userController.blockUser(context),
+            child: Row(
+              spacing: 10,
+              mainAxisSize: .min,
+              children: [
+                const Icon(Icons.block, size: 19),
+                Text(
+                  _userController.relation.value != 128 ? '加入黑名单' : '移除黑名单',
+                ),
+              ],
             ),
+          ),
           if (_userController.account.isLogin &&
-              _userController.isFollowed == 1 &&
-              !PeacePolicy.instance.isBlocked(PeaceCategory.reportAndConflict))
+              _userController.isFollowed == 1)
             PopupMenuItem(
               onTap: _userController.onRemoveFan,
               child: const Row(

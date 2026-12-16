@@ -1,3 +1,4 @@
+import 'package:PiliPlus/peace/peace_policy.dart';
 import 'package:PiliPlus/common/widgets/loading_widget/loading_widget.dart';
 import 'package:PiliPlus/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:PiliPlus/common/widgets/view_sliver_safe_area.dart';
@@ -94,9 +95,16 @@ class _SpaceSettingPageState extends State<SpaceSettingPage> {
     return Builder(
       builder: (context) {
         void onChanged([bool? value]) {
-          _controller.hasMod ??= true;
-
           value ??= !item.boolVal;
+          if (value &&
+              !item.boolVal &&
+              !PeacePolicy.instance.guardUi(
+                PeaceCategory.profileAndPrivacy,
+                actionLabel: '公开空间隐私项',
+              )) {
+            return;
+          }
+          _controller.hasMod ??= true;
           item.value = item.isReverse
               ? value
                     ? 0

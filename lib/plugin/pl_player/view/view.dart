@@ -1,3 +1,4 @@
+import 'package:PiliPlus/peace/peace_policy.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
@@ -2307,7 +2308,9 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
                     plPlayerController.cid!,
                   ),
                 )
-              else
+              else if (!PeacePolicy.instance.isBlocked(
+                PeaceCategory.reportAndConflict,
+              ))
                 _dmActionItem(
                   const Icon(
                     size: 20,
@@ -2348,13 +2351,16 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
                 ),
                 onTap: () => Utils.copyText(item.content.text),
               ),
-              _dmActionItem(
-                const Icon(
-                  size: 20,
-                  CustomIcons.player_dm_tip_back,
-                  color: Colors.white,
-                ),
-                onTap: () => HeaderControl.reportLiveDanmaku(
+              if (!PeacePolicy.instance.isBlocked(
+                PeaceCategory.reportAndConflict,
+              ))
+                _dmActionItem(
+                  const Icon(
+                    size: 20,
+                    CustomIcons.player_dm_tip_back,
+                    color: Colors.white,
+                  ),
+                  onTap: () => HeaderControl.reportLiveDanmaku(
                   context,
                   roomId: (widget.bottomControl as live_bottom.BottomControl)
                       .liveRoomCtr

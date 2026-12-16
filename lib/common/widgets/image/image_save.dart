@@ -1,3 +1,4 @@
+import 'package:PiliPlus/peace/peace_policy.dart';
 import 'dart:math' as math;
 
 import 'package:PiliPlus/common/style.dart';
@@ -93,7 +94,8 @@ void imageSaveDialog({
                         icon: const Icon(Icons.watch_later_outlined),
                       ),
                     if (cover != null && cover.isNotEmpty) ...[
-                      if (PlatformUtils.isMobile)
+                      if (PlatformUtils.isMobile &&
+                          !PeacePolicy.instance.isBlocked(PeaceCategory.sharing))
                         iconButton(
                           iconSize: _iconSize,
                           tooltip: '分享',

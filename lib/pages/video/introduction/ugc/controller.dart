@@ -1,3 +1,4 @@
+import 'package:PiliPlus/peace/peace_policy.dart';
 import 'dart:async';
 import 'dart:math' as math;
 import 'dart:math';
@@ -383,7 +384,8 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
               PiliAndroidHelper.openUrl(videoUrl);
             },
           ),
-          if (PlatformUtils.isMobile)
+          if (PlatformUtils.isMobile &&
+              !PeacePolicy.instance.isBlocked(PeaceCategory.sharing))
             ListTile(
               dense: true,
               title: const Text(
@@ -399,7 +401,8 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
                 );
               },
             ),
-          if (isLogin)
+          if (isLogin &&
+              !PeacePolicy.instance.isBlocked(PeaceCategory.sharing))
             ListTile(
               dense: true,
               title: const Text(
@@ -427,7 +430,8 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
                 );
               },
             ),
-          if (isLogin)
+          if (isLogin &&
+              !PeacePolicy.instance.isBlocked(PeaceCategory.sharing))
             ListTile(
               dense: true,
               title: const Text(

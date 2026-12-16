@@ -1,3 +1,4 @@
+import 'package:PiliPlus/peace/peace_policy.dart';
 import 'dart:convert' show jsonEncode;
 
 import 'package:PiliPlus/common/widgets/dialog/dialog.dart';
@@ -73,6 +74,12 @@ abstract final class RequestUtils {
     required Map content,
     String? message,
   }) async {
+    if (!PeacePolicy.instance.guardUi(
+      PeaceCategory.sharing,
+      actionLabel: '分享至消息',
+    )) {
+      return false;
+    }
     final ownerMid = Accounts.main.mid;
     final contentRes = await ImGrpc.sendMsg(
       senderUid: ownerMid,

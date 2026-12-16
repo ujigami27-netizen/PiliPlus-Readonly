@@ -1,3 +1,4 @@
+import 'package:PiliPlus/peace/peace_config.dart';
 import 'dart:async' show Timer;
 import 'dart:convert' show jsonDecode;
 
@@ -146,7 +147,7 @@ class _LogsPageState extends State<LogsPage> {
               ),
               PopupMenuItem(
                 onTap: () =>
-                    PageUtils.launchURL('${Constants.sourceCodeUrl}/issues'),
+                    PageUtils.launchURL('${PeaceConfig.sourceCodeUrl}/issues'),
                 child: const Text('错误反馈'),
               ),
               PopupMenuItem(

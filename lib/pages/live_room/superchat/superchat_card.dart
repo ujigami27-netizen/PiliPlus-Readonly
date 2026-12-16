@@ -1,3 +1,4 @@
+import 'package:PiliPlus/peace/peace_policy.dart';
 import 'dart:async' show Timer;
 
 import 'package:PiliPlus/common/widgets/image/network_img_layer.dart';
@@ -148,14 +149,15 @@ class _SuperChatCardState extends State<SuperChatCard> {
             style: TextStyle(fontSize: 13),
           ),
         ),
-        PopupMenuItem(
-          height: 38,
-          onTap: widget.onReport,
-          child: const Text(
-            '举报',
-            style: TextStyle(fontSize: 13),
+        if (!PeacePolicy.instance.isBlocked(PeaceCategory.reportAndConflict))
+          PopupMenuItem(
+            height: 38,
+            onTap: widget.onReport,
+            child: const Text(
+              '举报',
+              style: TextStyle(fontSize: 13),
+            ),
           ),
-        ),
       ],
     ).whenComplete(() {
       if (flag && mounted) {

@@ -15,6 +15,7 @@
  * along with PiliPlus.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+import 'package:PiliPlus/peace/peace_policy.dart';
 import 'dart:io' show Platform;
 
 import 'package:PiliPlus/common/assets.dart';
@@ -166,7 +167,8 @@ class ImageGridView extends StatelessWidget {
       context: context,
       position: PageUtils.menuPosition(offset),
       items: [
-        if (PlatformUtils.isMobile)
+        if (PlatformUtils.isMobile &&
+            !PeacePolicy.instance.isBlocked(PeaceCategory.sharing))
           PopupMenuItem(
             height: 42,
             onTap: () => ImageUtils.onShareImg(item.url),

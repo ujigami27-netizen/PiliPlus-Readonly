@@ -232,6 +232,10 @@ class _WhisperDetailPageState
   }
 
   void _showMenu(Offset offset, int index, Msg item, bool isOwner) {
+    if (!isOwner &&
+        PeacePolicy.instance.isBlocked(PeaceCategory.reportAndConflict)) {
+      return;
+    }
     showMenu(
       context: context,
       position: PageUtils.menuPosition(offset),
@@ -270,6 +274,10 @@ class _WhisperDetailPageState
   }
 
   void onLongPress(int index, Msg item, bool isOwner) {
+    if (!isOwner &&
+        PeacePolicy.instance.isBlocked(PeaceCategory.reportAndConflict)) {
+      return;
+    }
     Feedback.forLongPress(context);
     showDialog(
       context: context,

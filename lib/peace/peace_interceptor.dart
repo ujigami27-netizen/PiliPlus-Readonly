@@ -22,14 +22,14 @@ class PeaceBlockedException implements Exception {
 /// [AccountManager] on the shared [Request.dio] client.
 ///
 /// Because both REST HTTP and gRPC (`GrpcReq.request`) go through [Request.dio],
-/// this single interceptor guarantees zero write packets leave the device while
-/// avoiding retries, WBI signing overhead, and `Response<Uint8List>` cast errors.
+/// this single interceptor guarantees zero blocked write packets leave the device
+/// while avoiding retries, WBI signing overhead, and `Response<Uint8List>` cast errors.
 class PeaceInterceptor extends Interceptor {
   const PeaceInterceptor();
 
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
-    final decision = PeacePolicy.instance.evaluateRequest(
+    var decision = PeacePolicy.instance.evaluateRequest(
       method: options.method,
       path: options.path,
       queryParameters: options.queryParameters,
@@ -37,11 +37,25 @@ class PeaceInterceptor extends Interceptor {
     );
 
     if (!decision.blocked) {
+      final uriPath = options.uri.path;
+      if (uriPath.isNotEmpty && uriPath != options.path) {
+        decision = PeacePolicy.instance.evaluateRequest(
+          method: options.method,
+          path: uriPath,
+          queryParameters: options.queryParameters,
+          data: options.data,
+        );
+      }
+    }
+
+    if (!decision.blocked) {
       return handler.next(options);
     }
 
     final category = decision.category!;
-    final endpoint = PeacePolicy.normalizePath(options.path);
+    final endpoint = PeacePolicy.normalizePath(
+      options.uri.path.isNotEmpty ? options.uri.path : options.path,
+    );
     PeacePolicy.instance.recordBlock(
       category: category,
       method: options.method.toUpperCase(),

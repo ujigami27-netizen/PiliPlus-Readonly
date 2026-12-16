@@ -1,3 +1,4 @@
+import 'package:PiliPlus/peace/peace_policy.dart';
 import 'dart:async';
 import 'dart:io' show exit, Platform;
 import 'dart:math' as math;
@@ -258,7 +259,9 @@ class PlayerFocus extends StatelessWidget {
           if (onSkipSegment?.call() ?? false) {
             return true;
           }
-          onSendDanmaku();
+          if (!PeacePolicy.instance.isBlocked(PeaceCategory.danmakuAndLiveChat)) {
+            onSendDanmaku();
+          }
           return true;
       }
 

@@ -1,3 +1,4 @@
+import 'package:PiliPlus/peace/peace_policy.dart';
 import 'dart:async';
 import 'dart:io' show File;
 
@@ -151,17 +152,31 @@ class _EditProfilePageState extends State<EditProfilePage> {
                       src: response.face,
                     ),
                   ),
-                  onTap: () => EasyThrottle.throttle(
-                    'imagePicker',
-                    const Duration(milliseconds: 500),
-                    _pickImg,
-                  ),
+                  onTap: () {
+                    if (!PeacePolicy.instance.guardUi(
+                      PeaceCategory.profileAndPrivacy,
+                      actionLabel: '修改头像',
+                    )) {
+                      return;
+                    }
+                    EasyThrottle.throttle(
+                      'imagePicker',
+                      const Duration(milliseconds: 500),
+                      _pickImg,
+                    );
+                  },
                 ),
                 divider,
                 _item(
                   title: '昵称',
                   text: response.name,
                   onTap: () {
+                    if (!PeacePolicy.instance.guardUi(
+                      PeaceCategory.profileAndPrivacy,
+                      actionLabel: '修改昵称',
+                    )) {
+                      return;
+                    }
                     if (response.coins! < 6) {
                       SmartDialog.showToast('硬币不足');
                     } else {
@@ -177,39 +192,62 @@ class _EditProfilePageState extends State<EditProfilePage> {
                 _item(
                   title: '性别',
                   text: _sex(response.sex!),
-                  onTap: () => showDialog(
+                  onTap: () {
+                    if (!PeacePolicy.instance.guardUi(
+                      PeaceCategory.profileAndPrivacy,
+                      actionLabel: '修改性别',
+                    )) {
+                      return;
+                    }
+                    showDialog(
                     context: context,
                     builder: (context_) => _sexDialog(response.sex!),
-                  ),
+                    );
+                  },
                 ),
                 divider,
                 _item(
                   title: '出生年月',
                   text: response.birthday,
-                  onTap: () =>
-                      showDatePicker(
-                        context: context,
-                        initialDate: DateTime.parse(response.birthday!),
-                        firstDate: DateTime(0001, 1, 1),
-                        lastDate: DateTime.now(),
-                      ).then((res) {
-                        if (res != null) {
-                          _update(
-                            type: ProfileType.birthday,
-                            datum: DateFormatUtils.longFormat.format(res),
-                          );
-                        }
-                      }),
+                  onTap: () {
+                    if (!PeacePolicy.instance.guardUi(
+                      PeaceCategory.profileAndPrivacy,
+                      actionLabel: '修改出生年月',
+                    )) {
+                      return;
+                    }
+                    showDatePicker(
+                      context: context,
+                      initialDate: DateTime.parse(response.birthday!),
+                      firstDate: DateTime(0001, 1, 1),
+                      lastDate: DateTime.now(),
+                    ).then((res) {
+                      if (res != null) {
+                        _update(
+                          type: ProfileType.birthday,
+                          datum: DateFormatUtils.longFormat.format(res),
+                        );
+                      }
+                    });
+                  },
                 ),
                 divider,
                 _item(
                   title: '个性签名',
                   text: response.sign,
-                  onTap: () => _editDialog(
-                    type: ProfileType.sign,
-                    title: '个性签名',
-                    text: response.sign ?? '',
-                  ),
+                  onTap: () {
+                    if (!PeacePolicy.instance.guardUi(
+                      PeaceCategory.profileAndPrivacy,
+                      actionLabel: '修改个性签名',
+                    )) {
+                      return;
+                    }
+                    _editDialog(
+                      type: ProfileType.sign,
+                      title: '个性签名',
+                      text: response.sign ?? '',
+                    );
+                  },
                 ),
                 divider1,
                 _item(

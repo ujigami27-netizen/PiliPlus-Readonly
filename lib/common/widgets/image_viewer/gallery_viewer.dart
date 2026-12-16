@@ -15,6 +15,7 @@
  * along with PiliPlus.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+import 'package:PiliPlus/peace/peace_policy.dart';
 import 'dart:async';
 import 'dart:io' show File, Platform;
 
@@ -505,7 +506,8 @@ class _GalleryViewerState extends State<GalleryViewer>
         clipBehavior: Clip.hardEdge,
         contentPadding: const EdgeInsets.symmetric(vertical: 12),
         children: [
-          if (PlatformUtils.isMobile)
+          if (PlatformUtils.isMobile &&
+              !PeacePolicy.instance.isBlocked(PeaceCategory.sharing))
             DialogOption(
               onPressed: () {
                 Get.back();

@@ -5,7 +5,6 @@ import 'package:PiliPlus/pages/follow_type/view.dart';
 import 'package:PiliPlus/pages/follow_type/widgets/item.dart';
 import 'package:PiliPlus/pages/share/view.dart' show UserModel;
 import 'package:PiliPlus/utils/parse_int.dart';
-import 'package:PiliPlus/peace/peace_policy.dart';
 import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:PiliPlus/utils/utils.dart';
 import 'package:get/get.dart';
@@ -67,19 +66,11 @@ class _FansPageState extends FollowTypePageState<FansPage> {
 
   @override
   Widget buildItem(int index, FollowItemModel item) {
-    void onRemove() {
-      if (!PeacePolicy.instance.guardUi(
-        PeaceCategory.reportAndConflict,
-        actionLabel: '移除粉丝',
-      )) {
-        return;
-      }
-      showConfirmDialog(
+    void onRemove() => showConfirmDialog(
       context: context,
       title: Text('确定移除 ${item.uname} ？'),
       onConfirm: () => controller.onRemoveFan(index, item.mid),
-      );
-    }
+    );
 
     return FollowTypeItem(
       item: item,
