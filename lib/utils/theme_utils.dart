@@ -110,9 +110,6 @@ abstract final class ThemeUtils {
         color: colorScheme.surfaceContainerLow,
         shadowColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
-        shape: const RoundedRectangleBorder(
-          borderRadius: PeaceTheme.cardBorderRadius,
-        ),
       ),
       progressIndicatorTheme: isDark
           ? ProgressIndicatorThemeData(
@@ -175,16 +172,9 @@ abstract final class ThemeUtils {
         shape: Border(),
         collapsedShape: Border(),
       ),
-      listTileTheme: const ListTileThemeData(
-        controlAffinity: .leading,
-        shape: RoundedRectangleBorder(
-          borderRadius: PeaceTheme.menuBorderRadius,
-        ),
-      ),
+      listTileTheme: const ListTileThemeData(controlAffinity: .leading),
       dividerTheme: DividerThemeData(
-        color: colorScheme.outlineVariant,
-        thickness: 1,
-        space: 1,
+        color: colorScheme.outlineVariant.withValues(alpha: 0.45),
       ),
       chipTheme: ChipThemeData(
         shape: RoundedRectangleBorder(

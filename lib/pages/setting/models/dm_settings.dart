@@ -24,7 +24,7 @@ List<SettingsModel> get dmSettings => [
   if (PlatformUtils.isMobile)
     const SwitchModel(
       title: '启用点击弹幕',
-      subtitle: '点击弹幕悬停，支持点赞、复制、举报操作',
+      subtitle: '点击弹幕悬停，支持点赞、复制等操作（平和模式下隐藏举报）',
       leading: Icon(Icons.touch_app_outlined),
       setKey: SettingBoxKey.enableTapDm,
       defaultVal: true,

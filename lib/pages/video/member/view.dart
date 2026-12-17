@@ -30,6 +30,7 @@ import 'package:PiliPlus/utils/extension/get_ext.dart';
 import 'package:PiliPlus/utils/extension/theme_ext.dart';
 import 'package:PiliPlus/utils/num_utils.dart';
 import 'package:PiliPlus/utils/page_utils.dart';
+import 'package:PiliPlus/peace/peace_policy.dart';
 import 'package:PiliPlus/utils/request_utils.dart';
 import 'package:PiliPlus/utils/utils.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -360,6 +361,12 @@ class _HorizontalMemberPageState extends State<HorizontalMemberPage> {
               ),
               onPressed: () {
                 if (widget.mid == account.mid) {
+                  if (!PeacePolicy.instance.guardUi(
+                    PeaceCategory.profileAndPrivacy,
+                    actionLabel: '编辑个人资料',
+                  )) {
+                    return;
+                  }
                   Get.toNamed('/editProfile');
                 } else {
                   if (!account.isLogin) {

@@ -616,7 +616,8 @@ class ReplyItemGrpc extends StatelessWidget {
     return Row(
       spacing: 2,
       children: [
-        if (onReply != null)
+        if (onReply != null &&
+            !PeacePolicy.instance.isBlocked(PeaceCategory.comments))
           _replyTextButton(
             label: '回复',
             textStyle: textStyle,
@@ -1255,7 +1256,8 @@ class ReplyItemGrpc extends StatelessWidget {
         if (replyLevel == 1 &&
             !isSubReply &&
             ownerMid == upMid &&
-            !PeacePolicy.instance.isBlocked(PeaceCategory.comments))
+            (replyItem.replyControl.isUpTop ||
+                !PeacePolicy.instance.isBlocked(PeaceCategory.comments)))
           ListTile(
             onTap: () {
               Get.back();
