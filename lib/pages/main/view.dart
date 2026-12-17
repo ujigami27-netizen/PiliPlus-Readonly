@@ -36,13 +36,21 @@ class _MainAppState extends PopScopeState<MainApp>
   late EdgeInsets _padding;
   late ColorScheme _colorScheme;
   Brightness? _brightness;
+  Worker? _canPopWorker;
+
+  bool get _canPopRoot =>
+      _mainController.directExitOnBack ||
+      _mainController.selectedIndex.value == 0;
 
   @override
-  bool get initCanPop => false;
+  bool get initCanPop => _canPopRoot;
 
   @override
   void initState() {
     super.initState();
+    _canPopWorker = ever<int>(_mainController.selectedIndex, (_) {
+      canPopNotifier.value = _canPopRoot;
+    });
     addObserverMobile(this);
     if (Platform.isMacOS) {
       HardwareKeyboard.instance.addHandler(_handleKeyEvent);
@@ -106,6 +114,7 @@ class _MainAppState extends PopScopeState<MainApp>
 
   @override
   void dispose() {
+    _canPopWorker?.dispose();
     if (Platform.isMacOS) {
       HardwareKeyboard.instance.removeHandler(_handleKeyEvent);
     }
@@ -135,6 +144,7 @@ class _MainAppState extends PopScopeState<MainApp>
 
   @override
   void onPopInvokedWithResult(bool didPop, Object? result) {
+    if (didPop) return;
     if (_mainController.directExitOnBack) {
       _onBack();
     } else {

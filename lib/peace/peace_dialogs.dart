@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:PiliPlus/common/style.dart';
 import 'package:PiliPlus/peace/peace_config.dart';
 import 'package:PiliPlus/peace/peace_policy.dart';
+import 'package:PiliPlus/peace/peace_theme.dart';
 import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
@@ -149,7 +150,7 @@ class _PeaceUnlockDialogState extends State<_PeaceUnlockDialog> {
             foregroundColor: colorScheme.error,
           ),
           child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 200),
+            duration: PeaceTheme.shortDuration,
             child: Text(
               canConfirm ? '确认关闭' : '请冷静 (${_remaining}s)',
               key: ValueKey(_remaining),

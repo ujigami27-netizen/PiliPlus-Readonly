@@ -6,6 +6,7 @@ import 'package:PiliPlus/common/widgets/view_sliver_safe_area.dart';
 import 'package:PiliPlus/peace/peace_config.dart';
 import 'package:PiliPlus/peace/peace_dialogs.dart';
 import 'package:PiliPlus/peace/peace_policy.dart';
+import 'package:PiliPlus/peace/peace_theme.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData, HapticFeedback;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
@@ -152,7 +153,7 @@ class _PeaceSettingsPageState extends State<PeaceSettingsPage> {
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
                     child: AnimatedContainer(
                       duration: _m3Medium,
-                      curve: Curves.easeInOutCubicEmphasized,
+                      curve: PeaceTheme.emphasizedCurve,
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
                         color: bannerBg,
@@ -162,7 +163,7 @@ class _PeaceSettingsPageState extends State<PeaceSettingsPage> {
                         children: [
                           AnimatedSwitcher(
                             duration: _m3Short,
-                            switchInCurve: Curves.easeOutCubic,
+                            switchInCurve: PeaceTheme.emphasizedDecelerate,
                             switchOutCurve: Curves.easeInCubic,
                             transitionBuilder: (child, anim) => FadeTransition(
                               opacity: anim,
@@ -201,7 +202,7 @@ class _PeaceSettingsPageState extends State<PeaceSettingsPage> {
                           ),
                           AnimatedSize(
                             duration: _m3Short,
-                            curve: Curves.easeInOutCubicEmphasized,
+                            curve: PeaceTheme.emphasizedCurve,
                             child: !enabled
                                 ? FilledButton.tonal(
                                     onPressed: () {
@@ -274,7 +275,7 @@ class _PeaceSettingsPageState extends State<PeaceSettingsPage> {
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: AnimatedOpacity(
                       duration: _m3Medium,
-                      curve: Curves.easeInOutCubicEmphasized,
+                      curve: PeaceTheme.emphasizedCurve,
                       opacity: enabled ? 1.0 : 0.45,
                       child: Material(
                         color: colorScheme.surfaceContainerLow,
