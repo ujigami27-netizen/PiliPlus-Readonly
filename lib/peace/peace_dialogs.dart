@@ -87,7 +87,7 @@ class _PeaceUnlockDialogState extends State<_PeaceUnlockDialog> {
               ),
               curve: Curves.linear,
               builder: (context, value, _) => ClipRRect(
-                borderRadius: BorderRadius.circular(4),
+                borderRadius: BorderRadius.circular(PeaceTheme.spaceXs),
                 child: LinearProgressIndicator(
                   value: value,
                   minHeight: 4,

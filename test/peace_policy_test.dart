@@ -275,4 +275,24 @@ void main() {
       expect(caught.error, isA<PeaceBlockedException>());
     });
   });
+
+  group('WebView report/appeal URL guard', () {
+    test('blocks Bilibili H5 report and appeal pages under reportAndConflict', () {
+      final d1 = policy.evaluateWebUrl('https://www.bilibili.com/h5/comment/report?oid=123');
+      expect(d1.blocked, isTrue);
+      expect(d1.category, PeaceCategory.reportAndConflict);
+
+      final d2 = policy.evaluateWebUrl('https://www.bilibili.com/appeal/?avid=123');
+      expect(d2.blocked, isTrue);
+
+      final d3 = policy.evaluateWebUrl('https://www.bilibili.com/video/BV1xx411c7mD');
+      expect(d3.blocked, isFalse);
+
+      policy.setCategoryEnabled(PeaceCategory.reportAndConflict, false);
+      expect(
+        policy.evaluateWebUrl('https://www.bilibili.com/h5/comment/report?oid=123').blocked,
+        isFalse,
+      );
+    });
+  });
 }

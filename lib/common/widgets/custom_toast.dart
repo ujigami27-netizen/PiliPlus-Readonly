@@ -1,4 +1,5 @@
 import 'package:PiliPlus/common/widgets/view_safe_area.dart';
+import 'package:PiliPlus/peace/peace_theme.dart';
 import 'package:PiliPlus/utils/storage_pref.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -15,16 +16,19 @@ class CustomToast extends StatelessWidget {
     return ViewSafeArea.bottom(
       minBottom: 30,
       child: Container(
-        padding: const .symmetric(horizontal: 17, vertical: 10),
+        padding: const EdgeInsets.symmetric(
+          horizontal: PeaceTheme.spaceLg,
+          vertical: PeaceTheme.spaceMd,
+        ),
         decoration: BoxDecoration(
-          color: colorScheme.primaryContainer.withValues(alpha: toastOpacity),
-          borderRadius: const .all(.circular(20)),
+          color: colorScheme.inverseSurface.withValues(alpha: toastOpacity),
+          borderRadius: PeaceTheme.menuBorderRadius,
         ),
         child: Text(
           msg,
           style: TextStyle(
-            fontSize: 13,
-            color: colorScheme.onPrimaryContainer,
+            fontSize: 13.5,
+            color: colorScheme.onInverseSurface,
           ),
         ),
       ),
@@ -35,29 +39,27 @@ class CustomToast extends StatelessWidget {
 class LoadingWidget extends StatelessWidget {
   const LoadingWidget(this.msg, {super.key});
 
-  ///loading msg
+  /// loading msg
   final String msg;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final onSurfaceVariant = theme.colorScheme.onSurfaceVariant;
+    final colorScheme = ColorScheme.of(context);
+    final onSurfaceVariant = colorScheme.onSurfaceVariant;
     return Container(
-      padding: const .symmetric(horizontal: 30, vertical: 20),
+      padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 20),
       decoration: BoxDecoration(
-        color: theme.dialogTheme.backgroundColor,
-        borderRadius: const .all(.circular(15)),
+        color: colorScheme.surfaceContainerHigh,
+        borderRadius: PeaceTheme.cardBorderRadius,
       ),
       child: Column(
-        spacing: 20,
+        spacing: PeaceTheme.spaceLg,
         mainAxisSize: .min,
         children: [
-          //loading animation
           CircularProgressIndicator(
             strokeWidth: 3,
-            valueColor: AlwaysStoppedAnimation(onSurfaceVariant),
+            valueColor: AlwaysStoppedAnimation(colorScheme.primary),
           ),
-          //msg
           Text(msg, style: TextStyle(color: onSurfaceVariant)),
         ],
       ),
@@ -72,24 +74,23 @@ class NotifyWarning extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final onSurfaceVariant = theme.colorScheme.onSurfaceVariant;
+    final colorScheme = ColorScheme.of(context);
     return Container(
       decoration: BoxDecoration(
-        borderRadius: const .all(.circular(8)),
-        color: theme.dialogTheme.backgroundColor,
+        borderRadius: PeaceTheme.menuBorderRadius,
+        color: colorScheme.surfaceContainerHigh,
       ),
-      padding: const .symmetric(horizontal: 20, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
       child: Column(
-        spacing: 5,
+        spacing: PeaceTheme.spaceXs,
         mainAxisSize: .min,
         children: [
           Icon(
             Icons.warning_amber_rounded,
             size: 22,
-            color: onSurfaceVariant,
+            color: colorScheme.error,
           ),
-          Text(msg, style: TextStyle(color: onSurfaceVariant)),
+          Text(msg, style: TextStyle(color: colorScheme.onSurface)),
         ],
       ),
     );

@@ -1,0 +1,14 @@
+{
+  "name": "PiliPeace",
+  "applicationId": "io.github.ujigami27.pilipeace",
+  "upstream": {
+    "repo": "bggRGjQaUbCoE/PiliPlus",
+    "branch": "main",
+    "baseRelease": "2.2.1",
+    "baseCommit": "b361d3e"
+  },
+  "fork": {
+    "repo": "ujigami27-netizen/PiliPlus-Readonly",
+    "branch": "peace"
+  }
+}

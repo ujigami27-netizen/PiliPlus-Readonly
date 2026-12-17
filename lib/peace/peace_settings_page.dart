@@ -157,7 +157,7 @@ class _PeaceSettingsPageState extends State<PeaceSettingsPage> {
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
                         color: bannerBg,
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: PeaceTheme.cardBorderRadius,
                       ),
                       child: Row(
                         children: [
@@ -226,7 +226,7 @@ class _PeaceSettingsPageState extends State<PeaceSettingsPage> {
                     ),
                     child: Material(
                       color: colorScheme.surfaceContainerLow,
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: PeaceTheme.cardBorderRadius,
                       clipBehavior: Clip.antiAlias,
                       child: SwitchListTile(
                         title: const Text('开启平和模式'),
@@ -279,7 +279,7 @@ class _PeaceSettingsPageState extends State<PeaceSettingsPage> {
                       opacity: enabled ? 1.0 : 0.45,
                       child: Material(
                         color: colorScheme.surfaceContainerLow,
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: PeaceTheme.cardBorderRadius,
                         clipBehavior: Clip.antiAlias,
                         child: Column(
                           mainAxisSize: .min,
@@ -328,7 +328,7 @@ class _PeaceSettingsPageState extends State<PeaceSettingsPage> {
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: Material(
                       color: colorScheme.surfaceContainerLow,
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: PeaceTheme.cardBorderRadius,
                       clipBehavior: Clip.antiAlias,
                       child: Column(
                         mainAxisSize: .min,
@@ -405,7 +405,7 @@ class _PeaceSettingsPageState extends State<PeaceSettingsPage> {
                                       ),
                                       decoration: BoxDecoration(
                                         color: colorScheme.secondaryContainer,
-                                        borderRadius: BorderRadius.circular(6),
+                                        borderRadius: BorderRadius.circular(PeaceTheme.radiusSm),
                                       ),
                                       child: Text(
                                         item.category.title,

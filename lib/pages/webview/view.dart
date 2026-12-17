@@ -7,6 +7,7 @@ import 'package:PiliPlus/common/widgets/selection_text.dart';
 import 'package:PiliPlus/http/browser_ua.dart';
 import 'package:PiliPlus/main.dart' show webViewEnvironment;
 import 'package:PiliPlus/models/common/webview_menu_type.dart';
+import 'package:PiliPlus/peace/peace_policy.dart';
 import 'package:PiliPlus/plugin/linux_webview.dart';
 import 'package:PiliPlus/utils/app_scheme.dart';
 import 'package:PiliPlus/utils/extension/num_ext.dart';
@@ -511,6 +512,19 @@ document.styleSheets[0].insertRule('#app__display-area > div.control-panel {disp
                   return null;
                 },
                 shouldOverrideUrlLoading: (controller, navigationAction) async {
+                  final navUrl = navigationAction.request.url?.toString() ?? '';
+                  final webDecision = PeacePolicy.instance.evaluateWebUrl(navUrl);
+                  if (webDecision.blocked) {
+                    PeacePolicy.instance.recordBlock(
+                      method: 'WEB',
+                      endpoint: navUrl,
+                      category: webDecision.category!,
+                      reason: webDecision.reason,
+                    );
+                    PeacePolicy.instance.showPeaceToast(webDecision.reason);
+                    _progress.value = 1;
+                    return .CANCEL;
+                  }
                   if (!_inApp) {
                     final hasMatch = await PiliScheme.routePush(
                       navigationAction.request.url?.uriValue ?? Uri(),

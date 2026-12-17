@@ -66,8 +66,9 @@ abstract final class ThemeUtils {
         elevation: 0,
         titleSpacing: 0,
         centerTitle: false,
-        scrolledUnderElevation: 0,
-        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 2,
+        shadowColor: Colors.transparent,
+        surfaceTintColor: colorScheme.surfaceTint,
         backgroundColor: colorScheme.surface,
         titleTextStyle: TextStyle(
           fontSize: 18,
@@ -162,7 +163,7 @@ abstract final class ThemeUtils {
       ),
       switchTheme: const SwitchThemeData(
         padding: .zero,
-        materialTapTargetSize: .shrinkWrap,
+        materialTapTargetSize: MaterialTapTargetSize.padded,
         thumbIcon: WidgetStateProperty<Icon?>.fromMap(
           <WidgetStatesConstraint, Icon?>{
             WidgetState.selected: Icon(Icons.done),
@@ -174,7 +175,23 @@ abstract final class ThemeUtils {
         shape: Border(),
         collapsedShape: Border(),
       ),
-      listTileTheme: const ListTileThemeData(controlAffinity: .leading),
+      listTileTheme: const ListTileThemeData(
+        controlAffinity: .leading,
+        shape: RoundedRectangleBorder(
+          borderRadius: PeaceTheme.menuBorderRadius,
+        ),
+      ),
+      dividerTheme: DividerThemeData(
+        color: colorScheme.outlineVariant,
+        thickness: 1,
+        space: 1,
+      ),
+      chipTheme: ChipThemeData(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(PeaceTheme.radiusSm),
+        ),
+        side: BorderSide(color: colorScheme.outlineVariant),
+      ),
       filledButtonTheme: const FilledButtonThemeData(
         style: ButtonStyle(
           shadowColor: WidgetStatePropertyAll(Colors.transparent),

@@ -1,0 +1,207 @@
+name: PiliPeace Upstream Sync
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_ref:
+        description: "Optional upstream tag or commit (leave blank for latest official release)"
+        required: false
+        type: string
+        default: ""
+      auto_merge:
+        description: "Auto-merge PR into peace branch when all checks pass"
+        required: false
+        type: boolean
+        default: false
+  schedule:
+    # Check upstream releases every Monday & Thursday at 03:00 UTC
+    - cron: "0 3 * * 1,4"
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  actions: write
+
+concurrency:
+  group: pilipeace-upstream-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout peace branch
+        uses: actions/checkout@v4
+        with:
+          ref: peace
+          fetch-depth: 0
+
+      - name: Check upstream release & attempt clean merge
+        id: merge
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          UPSTREAM_REPO=$(python3 -c "import json; print(json.load(open('pilipeace.config.json', encoding='utf-8'))['upstream']['repo'])")
+          UPSTREAM_BRANCH=$(python3 -c "import json; print(json.load(open('pilipeace.config.json', encoding='utf-8'))['upstream']['branch'])")
+          BASE_REL=$(python3 -c "import json; print(json.load(open('pilipeace.config.json', encoding='utf-8'))['upstream']['baseRelease'])")
+          BASE_COMMIT=$(python3 -c "import json; print(json.load(open('pilipeace.config.json', encoding='utf-8'))['upstream']['baseCommit'])")
+          FORK_BRANCH=$(python3 -c "import json; print(json.load(open('pilipeace.config.json', encoding='utf-8'))['fork']['branch'])")
+
+          CUSTOM_REF="${{ github.event.inputs.target_ref }}"
+          if [ -n "$CUSTOM_REF" ]; then
+            TARGET_TAG="$CUSTOM_REF"
+            TARGET_REF="$CUSTOM_REF"
+          else
+            TARGET_TAG=$(curl -sS \
+              -H "Accept: application/vnd.github+json" \
+              -H "Authorization: Bearer ${GH_TOKEN}" \
+              "https://api.github.com/repos/${UPSTREAM_REPO}/releases/latest" \
+              | python3 -c "import sys,json; print(json.load(sys.stdin).get('tag_name',''))")
+            TARGET_REF="$TARGET_TAG"
+          fi
+
+          echo "upstream_repo=$UPSTREAM_REPO" >> "$GITHUB_OUTPUT"
+          echo "fork_branch=$FORK_BRANCH" >> "$GITHUB_OUTPUT"
+          echo "target_tag=$TARGET_TAG" >> "$GITHUB_OUTPUT"
+
+          if [ -z "$TARGET_TAG" ]; then
+            echo "status=api_error" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if [ -z "$CUSTOM_REF" ] && { [ "$TARGET_TAG" = "$BASE_REL" ] || [ "$TARGET_TAG" = "v${BASE_REL}" ]; }; then
+            echo "status=up_to_date" >> "$GITHUB_OUTPUT"
+            echo "PiliPeace is already synced with upstream ${TARGET_TAG}." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git remote remove upstream >/dev/null 2>&1 || true
+          git remote add upstream "https://github.com/${UPSTREAM_REPO}.git"
+          git fetch upstream --tags
+          git fetch upstream "$UPSTREAM_BRANCH"
+
+          TARGET_COMMIT=$(git rev-parse "${TARGET_REF}^{commit}")
+          echo "target_commit=$TARGET_COMMIT" >> "$GITHUB_OUTPUT"
+
+          if git merge-base --is-ancestor "$TARGET_COMMIT" HEAD; then
+            echo "status=up_to_date" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          SAFE_TAG=$(echo "$TARGET_TAG" | tr '/: ' '---')
+          SYNC_BRANCH="sync/upstream-${SAFE_TAG}"
+          echo "sync_branch=$SYNC_BRANCH" >> "$GITHUB_OUTPUT"
+
+          git checkout -B "$SYNC_BRANCH"
+          set +e
+          git merge --no-edit --no-ff "$TARGET_COMMIT" -m "chore(peace): sync upstream PiliPlus ${TARGET_TAG}"
+          MERGE_CODE=$?
+          set -e
+
+          if [ "$MERGE_CODE" -ne 0 ]; then
+            CONFLICTS=$(git diff --name-only --diff-filter=U | sed 's/^/- `/' | sed 's/$/`/' || true)
+            git merge --abort || true
+            echo "status=conflict" >> "$GITHUB_OUTPUT"
+            gh label create upstream-sync --color "0E8A16" --description "Upstream PiliPlus sync tracking" >/dev/null 2>&1 || true
+            gh issue create \
+              --title "上游同步冲突待人工处理: PiliPlus ${TARGET_TAG}" \
+              --label upstream-sync \
+              --body "合并上游 \`${UPSTREAM_REPO}@${TARGET_TAG}\` 时检测到冲突，已安全中止，未改动 \`${FORK_BRANCH}\` 分支。\n\n### 冲突文件\n${CONFLICTS:-（无）}" || true
+            exit 0
+          fi
+
+          CLEAN_REL="${TARGET_TAG#v}"
+          python3 - "$CLEAN_REL" "$TARGET_COMMIT" <<'PY'
+          import json, sys
+          rel, commit = sys.argv[1], sys.argv[2]
+          path = 'pilipeace.config.json'
+          with open(path, 'r', encoding='utf-8') as f:
+              data = json.load(f)
+          data['upstream']['baseRelease'] = rel
+          data['upstream']['baseCommit'] = commit
+          with open(path, 'w', encoding='utf-8') as f:
+              json.dump(data, f, ensure_ascii=False, indent=2)
+              f.write('\n')
+          PY
+
+          if ! git diff --quiet pilipeace.config.json; then
+            git add pilipeace.config.json
+            git commit -m "chore(peace): update upstream baseline to PiliPlus ${TARGET_TAG}"
+          fi
+          echo "status=merged" >> "$GITHUB_OUTPUT"
+
+      - name: Setup Java 21
+        if: steps.merge.outputs.status == 'merged'
+        uses: actions/setup-java@v4
+        with:
+          distribution: "zulu"
+          java-version: "21"
+
+      - name: Setup Flutter
+        if: steps.merge.outputs.status == 'merged'
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version-file: pubspec.yaml
+          cache: true
+
+      - name: Run PiliPeace verification gates
+        id: verify
+        if: steps.merge.outputs.status == 'merged'
+        run: |
+          set +e
+          pwsh lib/scripts/patch.ps1 android > /tmp/verify.log 2>&1
+          PATCH_CODE=$?
+          flutter analyze --no-pub lib/peace lib/utils/theme_utils.dart lib/pages/main/view.dart test/peace_policy_test.dart >> /tmp/verify.log 2>&1
+          ANALYZE_CODE=$?
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq pkg-config libgtk-3-dev libx11-dev libxi-dev
+          flutter test --no-pub test/peace_policy_test.dart >> /tmp/verify.log 2>&1
+          TEST_CODE=$?
+          set -e
+          tail -n 100 /tmp/verify.log || true
+          if [ "$PATCH_CODE" -eq 0 ] && [ "$ANALYZE_CODE" -eq 0 ] && [ "$TEST_CODE" -eq 0 ]; then
+            echo "passed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "passed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Open verified PR or report gate failure
+        if: steps.merge.outputs.status == 'merged'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VAR_AUTO_MERGE: ${{ vars.PILIPEACE_AUTO_MERGE_UPSTREAM }}
+        run: |
+          set -euo pipefail
+          SYNC_BRANCH="${{ steps.merge.outputs.sync_branch }}"
+          FORK_BRANCH="${{ steps.merge.outputs.fork_branch }}"
+          TARGET_TAG="${{ steps.merge.outputs.target_tag }}"
+          PASSED="${{ steps.verify.outputs.passed }}"
+          git push -f origin "$SYNC_BRANCH"
+
+          if [ "$PASSED" != "true" ]; then
+            gh label create upstream-sync --color "0E8A16" --description "Upstream PiliPlus sync tracking" >/dev/null 2>&1 || true
+            gh issue create \
+              --title "上游同步守护门禁未通过: PiliPlus ${TARGET_TAG}" \
+              --label upstream-sync \
+              --body "分支 \`${SYNC_BRANCH}\` 已合并上游 \`${TARGET_TAG}\`，但未通过静态分析或只读写接口回归测试，已阻止合入 \`${FORK_BRANCH}\`。" || true
+            exit 0
+          fi
+
+          PR_URL=$(gh pr create \
+            --base "$FORK_BRANCH" \
+            --head "$SYNC_BRANCH" \
+            --title "chore(peace): sync upstream PiliPlus ${TARGET_TAG}" \
+            --body "自动同步上游 PiliPlus \`${TARGET_TAG}\`，已通过 \`patch.ps1\`、\`flutter analyze\` 与 \`test/peace_policy_test.dart\` 全部门禁。" || true)
+          if [ "${{ github.event.inputs.auto_merge }}" = "true" ] || [ "$VAR_AUTO_MERGE" = "true" ]; then
+            PR_NUM=$(gh pr list --state open --head "$SYNC_BRANCH" --base "$FORK_BRANCH" --json number -q '.[0].number')
+            if [ -n "$PR_NUM" ]; then
+              gh pr merge "$PR_NUM" --merge --delete-branch
+              gh workflow run pilipeace_android.yml --ref "$FORK_BRANCH" || true
+            fi
+          fi

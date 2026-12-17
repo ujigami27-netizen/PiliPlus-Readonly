@@ -399,6 +399,41 @@ class PeacePolicy {
     return diff.isNegative ? Duration.zero : diff;
   }
 
+  /// Evaluates a WebView navigation URL against PiliPeace read-only rules
+  /// (blocks Bilibili H5 report / appeal / feedback submission pages when
+  /// [PeaceCategory.reportAndConflict] is active).
+  PeaceDecision evaluateWebUrl(String rawUrl) {
+    if (!isPeaceEnabled.value) {
+      return const PeaceDecision.allow();
+    }
+    final uri = Uri.tryParse(rawUrl);
+    if (uri == null) return const PeaceDecision.allow();
+    final host = uri.host.toLowerCase();
+    final isBiliHost =
+        host == 'bilibili.com' ||
+        host.endsWith('.bilibili.com') ||
+        host == 'b23.tv';
+    if (!isBiliHost) return const PeaceDecision.allow();
+    final path = uri.path.toLowerCase();
+    const blockedWebFragments = <String>[
+      '/h5/comment/report',
+      '/h5/user/report',
+      '/blackboard/x/act_report',
+      '/blackboard/activity-report',
+      '/appeal',
+      '/report/add',
+    ];
+    for (final frag in blockedWebFragments) {
+      if (path.contains(frag)) {
+        const cat = PeaceCategory.reportAndConflict;
+        if (categoryFlag(cat).value) {
+          return const PeaceDecision.block(category: cat, reason: '平和模式已拦截：网页举报/申诉入口');
+        }
+      }
+    }
+    return const PeaceDecision.allow();
+  }
+
   /// Guards a UI action before opening a composer or invoking a write handler.
   /// Returns `true` if allowed, `false` if blocked.
   bool guardUi(
