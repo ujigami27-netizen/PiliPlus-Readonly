@@ -10,7 +10,7 @@ abstract final class PeaceConfig {
 
   /// Independent fork repository and release channel (decoupled from upstream).
   static const String repoOwner = 'ujigami27-netizen';
-  static const String repoName = 'PiliPeace';
+  static const String repoName = 'PiliPlus-Readonly';
   static const String sourceCodeUrl = 'https://github.com/$repoOwner/$repoName';
   static const String latestReleaseApi =
       'https://api.github.com/repos/$repoOwner/$repoName/releases';
