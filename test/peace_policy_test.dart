@@ -20,8 +20,7 @@ void main() {
   late PeacePolicy policy;
 
   setUp(() {
-    policy = PeacePolicy.instance;
-    policy.resetForTest(peaceEnabled: true);
+    policy = PeacePolicy.instance..resetForTest(peaceEnabled: true);
   });
 
   group('PeacePolicy path normalization', () {

@@ -1,3 +1,4 @@
+import 'package:PiliPlus/peace/peace_policy.dart';
 import 'package:PiliPlus/common/widgets/dialog/simple_dialog_option.dart';
 import 'package:PiliPlus/grpc/audio.dart';
 import 'package:PiliPlus/grpc/bilibili/app/listener/v1.pb.dart'
@@ -356,16 +357,20 @@ class OnlineAudioController extends GetxController
               PageUtils.launchURL(audioUrl);
             },
           ),
-          if (PlatformUtils.isMobile)
+          if (PlatformUtils.isMobile &&
+              !PeacePolicy.instance.isBlocked(PeaceCategory.sharing))
             DialogOption(
               onPressed: _onShareUrl,
               child: const Text('分享视频'),
             ),
-          DialogOption(
-            onPressed: () => _onShareToDyn(context),
-            child: const Text('分享至动态'),
-          ),
-          if (isUgc)
+          if (!PeacePolicy.instance.isBlocked(PeaceCategory.dynamics))
+            DialogOption(
+              onPressed: () => _onShareToDyn(context),
+              child: const Text('分享至动态'),
+            ),
+          if (isUgc &&
+              !PeacePolicy.instance.isBlocked(PeaceCategory.directMessages) &&
+              !PeacePolicy.instance.isBlocked(PeaceCategory.sharing))
             DialogOption(
               onPressed: () => _onShareToMsg(context),
               child: const Text('分享至消息'),

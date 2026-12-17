@@ -111,7 +111,7 @@ class _AboutPageState extends State<AboutPage> {
                     height: 150,
                     excludeFromSemantics: true,
                     cacheWidth: 150.cacheSize(context),
-                    Assets.logo,
+                    theme.brightness == Brightness.dark ? Assets.logoDark : Assets.logo,
                   ),
                 ),
                 ListTile(
