@@ -83,6 +83,32 @@ jobs:
         shell: pwsh
         run: lib/scripts/build.ps1 android
 
+      - name: Configure Google Maven Central mirror (avoid CI 429)
+        shell: bash
+        run: |
+          mkdir -p "$HOME/.gradle/init.d"
+          cat << 'GRADLE' > "$HOME/.gradle/init.d/maven-mirror.gradle"
+          allprojects {
+              buildscript {
+                  repositories {
+                      maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }
+                  }
+              }
+              repositories {
+                  maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }
+              }
+          }
+          gradle.settingsEvaluated { settings ->
+              settings.pluginManagement {
+                  repositories {
+                      maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }
+                      google()
+                      gradlePluginPortal()
+                  }
+              }
+          }
+          GRADLE
+
       - name: Build Android Release APK (arm64-v8a)
         run: |
           flutter build apk --release \
