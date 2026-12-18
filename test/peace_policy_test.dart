@@ -4,7 +4,7 @@ import 'package:PiliPlus/grpc/bilibili/im/interfaces/v1.pb.dart'
     show ReqSendMsg;
 import 'package:PiliPlus/grpc/bilibili/im/type.pb.dart' show Msg, MsgType;
 import 'package:PiliPlus/peace/peace_interceptor.dart';
-import 'package:PiliPlus/peace/peace_player_recovery.dart';
+import 'package:PiliPlus/peace/peace_player_error_mapper.dart';
 import 'package:PiliPlus/peace/peace_policy.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -344,21 +344,21 @@ void main() {
     });
 
     test('maps raw media_kit errors to concise Chinese messages without leaking stack traces', () {
-      final dec = PeacePlayerRecovery.mapErrorMessage(
+      final dec = mapPeacePlayerError(
         'Could not open codec h264_mediacodec: -12',
       );
       expect(dec.kind, PeacePlayerErrorKind.decoder);
       expect(dec.message.contains('软解'), isTrue);
       expect(dec.message.contains('mediacodec'), isFalse);
 
-      final seek = PeacePlayerRecovery.mapErrorMessage(
+      final seek = mapPeacePlayerError(
         'mpv error seeking to 123.4s',
         isSeek: true,
       );
       expect(seek.kind, PeacePlayerErrorKind.seek);
       expect(seek.message.contains('进度跳转'), isTrue);
 
-      final net = PeacePlayerRecovery.mapErrorMessage(
+      final net = mapPeacePlayerError(
         'tcp: ffurl_read returned 0xdfb9b0bb https://upos.example.com/secret',
       );
       expect(net.kind, PeacePlayerErrorKind.network);

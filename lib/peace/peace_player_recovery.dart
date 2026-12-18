@@ -1,26 +1,10 @@
+import 'package:PiliPlus/peace/peace_player_error_mapper.dart';
 import 'package:PiliPlus/peace/peace_theme.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter/foundation.dart' show debugPrint, kDebugMode;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Semantic classification of `media_kit` / `mpv` playback errors.
-enum PeacePlayerErrorKind {
-  decoder,
-  seek,
-  network,
-  unknown,
-}
-
-/// User-facing mapped playback error result (never exposes raw stacks/URLs).
-class PeacePlayerErrorInfo {
-  const PeacePlayerErrorInfo({
-    required this.kind,
-    required this.message,
-  });
-
-  final PeacePlayerErrorKind kind;
-  final String message;
-}
+export 'package:PiliPlus/peace/peace_player_error_mapper.dart';
 
 /// Isolated playback error interceptor & Material 3 recovery overlay for PiliPeace.
 ///
@@ -31,54 +15,11 @@ abstract final class PeacePlayerRecovery {
   static DateTime? _lastShownAt;
 
   /// Maps raw `media_kit` / `mpv` error text to a concise Chinese user message.
-  /// Never returns raw English stack traces, URLs, or internal ffmpeg codes.
   static PeacePlayerErrorInfo mapErrorMessage(
     String rawError, {
     bool isSeek = false,
-  }) {
-    final lower = rawError.toLowerCase();
-
-    if (isSeek ||
-        lower.contains('seek') ||
-        lower.contains('cannot seek') ||
-        lower.contains('error seeking')) {
-      return const PeacePlayerErrorInfo(
-        kind: PeacePlayerErrorKind.seek,
-        message: '进度跳转异常，可刷新视频流或切换软解重试',
-      );
-    }
-
-    if (lower.contains('could not open codec') ||
-        lower.contains('mediacodec') ||
-        lower.contains('hwdec') ||
-        lower.contains('decoder') ||
-        lower.contains('video output') ||
-        lower.contains('surface')) {
-      return const PeacePlayerErrorInfo(
-        kind: PeacePlayerErrorKind.decoder,
-        message: '硬件解码异常，画面可能卡顿，建议切换软解重试',
-      );
-    }
-
-    if (lower.contains('ffurl_read') ||
-        lower.contains('failed to open http') ||
-        lower.contains('can not open external file http') ||
-        lower.contains('tcp:') ||
-        lower.contains('tls') ||
-        lower.contains('timed out') ||
-        lower.contains('connection') ||
-        lower.contains('eof')) {
-      return const PeacePlayerErrorInfo(
-        kind: PeacePlayerErrorKind.network,
-        message: '视频流连接中断，请尝试刷新视频流',
-      );
-    }
-
-    return const PeacePlayerErrorInfo(
-      kind: PeacePlayerErrorKind.unknown,
-      message: '播放出现异常，可尝试刷新视频流或切换软解',
-    );
-  }
+  }) =>
+      mapPeacePlayerError(rawError, isSeek: isSeek);
 
   /// Shows a throttled, non-blocking Material 3 recovery bar with one-tap
   /// "切换软解重试" and "刷新视频流" actions.
@@ -99,7 +40,7 @@ abstract final class PeacePlayerRecovery {
       debugPrint('[PiliPeace PlayerRecovery] raw error: $rawError');
     }
 
-    final info = mapErrorMessage(rawError, isSeek: isSeek);
+    final info = mapPeacePlayerError(rawError, isSeek: isSeek);
 
     SmartDialog.show(
       tag: _dialogTag,
