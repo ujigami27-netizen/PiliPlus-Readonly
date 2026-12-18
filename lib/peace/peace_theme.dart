@@ -15,6 +15,7 @@ abstract final class PeaceTheme {
   static const Duration shortDuration = Duration(milliseconds: 200); // short4
   static const Duration mediumDuration = Duration(milliseconds: 300); // medium2
   static const Duration longDuration = Duration(milliseconds: 400); // medium4
+  static const Duration extraLongDuration = Duration(milliseconds: 500); // long2
 
   // Shape radii (M3 shape scale)
   static const double radiusSm = 8.0;

@@ -1,3 +1,4 @@
+import 'package:PiliPlus/peace/peace_config.dart';
 import 'dart:io';
 
 import 'package:PiliPlus/common/widgets/gesture/horizontal_drag_gesture_recognizer.dart'
@@ -747,9 +748,8 @@ abstract final class Pref {
   static int get customColor =>
       _setting.get(SettingBoxKey.customColor, defaultValue: 0);
 
-  static bool get dynamicColor =>
-      !Platform.isIOS &&
-      _setting.get(SettingBoxKey.dynamicColor, defaultValue: false);
+  /// PiliPeace: 彻底禁用莫奈动态取色，固定使用 #FB7299 品牌色系
+  static bool get dynamicColor => PeaceConfig.allowDynamicColor;
 
   static bool get enableSystemProxy =>
       _setting.get(SettingBoxKey.enableSystemProxy, defaultValue: false);

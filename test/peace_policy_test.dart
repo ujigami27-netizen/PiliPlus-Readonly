@@ -4,6 +4,7 @@ import 'package:PiliPlus/grpc/bilibili/im/interfaces/v1.pb.dart'
     show ReqSendMsg;
 import 'package:PiliPlus/grpc/bilibili/im/type.pb.dart' show Msg, MsgType;
 import 'package:PiliPlus/peace/peace_interceptor.dart';
+import 'package:PiliPlus/peace/peace_player_recovery.dart';
 import 'package:PiliPlus/peace/peace_policy.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -293,6 +294,75 @@ void main() {
         policy.evaluateWebUrl('https://www.bilibili.com/h5/comment/report?oid=123').blocked,
         isFalse,
       );
+    });
+  });
+
+  group('Playback & media pass-through + error mapping', () {
+    test('never intercepts playback, heartbeat, danmaku/subtitle, or seek requests', () {
+      const allowedPlaybackPaths = <String>[
+        '/x/player/wbi/playurl',
+        '/pgc/player/web/playurl',
+        '/x/click-interface/web/heartbeat',
+        '/x/v2/history/report',
+        '/bilibili.community.service.dm.v1.DM/DmSegMobile',
+        '/bilibili.community.service.dm.v1.DM/DmView',
+        '/x/player/videoshot',
+      ];
+      for (final p in allowedPlaybackPaths) {
+        expect(
+          policy.evaluateRequest(method: 'POST', path: p).blocked,
+          isFalse,
+          reason: 'Playback path $p must never be blocked',
+        );
+        expect(
+          policy.evaluateRequest(method: 'GET', path: p).blocked,
+          isFalse,
+          reason: 'GET playback path $p must never be blocked',
+        );
+      }
+    });
+
+    test('blocks /x/note/add and public_pub while allowing private_pub tightening', () {
+      final noteRes = policy.evaluateRequest(method: 'POST', path: '/x/note/add');
+      expect(noteRes.blocked, isTrue);
+      expect(noteRes.category, PeaceCategory.dynamics);
+
+      final tighten = policy.evaluateRequest(
+        method: 'POST',
+        path: '/x/dynamic/feed/dyn/private_pub_setting',
+        data: {'action': 'private_pub'},
+      );
+      expect(tighten.blocked, isFalse);
+
+      final expose = policy.evaluateRequest(
+        method: 'POST',
+        path: '/x/dynamic/feed/dyn/private_pub_setting',
+        data: {'action': 'public_pub'},
+      );
+      expect(expose.blocked, isTrue);
+      expect(expose.category, PeaceCategory.dynamics);
+    });
+
+    test('maps raw media_kit errors to concise Chinese messages without leaking stack traces', () {
+      final dec = PeacePlayerRecovery.mapErrorMessage(
+        'Could not open codec h264_mediacodec: -12',
+      );
+      expect(dec.kind, PeacePlayerErrorKind.decoder);
+      expect(dec.message.contains('软解'), isTrue);
+      expect(dec.message.contains('mediacodec'), isFalse);
+
+      final seek = PeacePlayerRecovery.mapErrorMessage(
+        'mpv error seeking to 123.4s',
+        isSeek: true,
+      );
+      expect(seek.kind, PeacePlayerErrorKind.seek);
+      expect(seek.message.contains('进度跳转'), isTrue);
+
+      final net = PeacePlayerRecovery.mapErrorMessage(
+        'tcp: ffurl_read returned 0xdfb9b0bb https://upos.example.com/secret',
+      );
+      expect(net.kind, PeacePlayerErrorKind.network);
+      expect(net.message.contains('https://'), isFalse);
     });
   });
 }

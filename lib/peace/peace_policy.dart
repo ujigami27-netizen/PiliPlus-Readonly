@@ -222,6 +222,7 @@ class PeacePolicy {
     '/x/vote/update': PeaceCategory.dynamics,
     '/x/new-reserve/up/reserve/create': PeaceCategory.dynamics,
     '/x/new-reserve/up/reserve/update': PeaceCategory.dynamics,
+    '/x/note/add': PeaceCategory.dynamics,
 
     // 4. PGC / Bangumi Short Reviews (HTTP)
     '/pgc/review/short/post': PeaceCategory.pgcReview,
@@ -561,6 +562,22 @@ class PeacePolicy {
       return const PeaceDecision.allow();
     }
 
+    // 2.5. Context-aware dynamic visibility: allow tightening to private
+    //      (`action == 'private_pub'`), block re-exposing (`public_pub`).
+    if (normalized == '/x/dynamic/feed/dyn/private_pub_setting') {
+      final action = _extractStringField(queryParameters, data, 'action');
+      if (action == 'private_pub') {
+        return const PeaceDecision.allow();
+      }
+      if (_categoryFlags[PeaceCategory.dynamics]!.value) {
+        return PeaceDecision.block(
+          category: PeaceCategory.dynamics,
+          reason: PeaceCategory.dynamics.blockedToast,
+        );
+      }
+      return const PeaceDecision.allow();
+    }
+
     // 3. Exact path rules (covers both REST HTTP and gRPC write endpoints).
     final matchedCategory = _exactPathRules[normalized];
     if (matchedCategory != null) {
@@ -643,6 +660,30 @@ class PeacePolicy {
         queryParameters?['msg_type'] ??
         queryParameters?['msgType'];
     return _parseInt(qRaw) == _imDrawBackMsgType;
+  }
+
+  static String? _extractStringField(
+    Map<String, dynamic>? queryParameters,
+    Object? data,
+    String key,
+  ) {
+    final fromQuery = queryParameters?[key];
+    if (fromQuery is String && fromQuery.isNotEmpty) return fromQuery;
+
+    if (data is Map) {
+      final fromMap = data[key];
+      if (fromMap is String && fromMap.isNotEmpty) return fromMap;
+    } else if (data is FormData) {
+      for (final field in data.fields) {
+        if (field.key == key && field.value.isNotEmpty) {
+          return field.value;
+        }
+      }
+    } else if (data is String && data.contains('$key=')) {
+      final parsed = Uri.splitQueryString(data)[key];
+      if (parsed != null && parsed.isNotEmpty) return parsed;
+    }
+    return null;
   }
 
   static int? _parseInt(Object? value) {

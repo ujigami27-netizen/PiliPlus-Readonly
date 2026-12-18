@@ -1,3 +1,4 @@
+import 'package:PiliPlus/peace/peace_config.dart';
 import 'dart:io' show Platform;
 
 import 'package:PiliPlus/common/skeleton/video_card_h.dart';
@@ -146,7 +147,8 @@ class _ColorSelectPageState extends State<ColorSelectPage> {
                   },
                 ),
               ),
-              if (!Platform.isIOS)
+              // PiliPeace: 彻底禁用莫奈动态取色入口
+              if (PeaceConfig.allowDynamicColor && !Platform.isIOS)
                 Obx(
                   () => ListTile(
                     title: const Text('动态取色'),

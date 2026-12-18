@@ -18,6 +18,7 @@ import 'package:PiliPlus/models/video/play/url.dart';
 import 'package:PiliPlus/models_new/video/video_shot/data.dart';
 import 'package:PiliPlus/pages/danmaku/danmaku_model.dart';
 import 'package:PiliPlus/pages/sponsor_block/block_mixin.dart';
+import 'package:PiliPlus/peace/peace_player_recovery.dart';
 import 'package:PiliPlus/plugin/pl_player/models/data_source.dart';
 import 'package:PiliPlus/plugin/pl_player/models/data_status.dart';
 import 'package:PiliPlus/plugin/pl_player/models/double_tap_type.dart';
@@ -481,7 +482,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
       : Pref.defaultVideoQa;
   late int cacheAudioQa = Pref.defaultAudioQa;
   bool enableHeart = true;
-  late final String? hwdec = Pref.enableHA ? Pref.hardwareDecoding : null;
+  late String? hwdec = Pref.enableHA ? Pref.hardwareDecoding : null;
 
   late final progressType = Pref.btmProgressBehavior;
   late final enableQuickDouble = Pref.enableQuickDouble;
@@ -973,6 +974,18 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     return null;
   }
 
+  /// PiliPeace: 出现硬解卡顿或解码报错时，即时切换软解并保持进度重试
+  Future<void> switchToSoftwareDecodingAndRetry() async {
+    hwdec = 'no';
+    if (_videoPlayerController case final NativePlayer player) {
+      try {
+        await player.setProperty('hwdec', 'no');
+      } catch (_) {}
+    }
+    SmartDialog.showToast('已切换软解，正在重新加载视频流');
+    await refreshPlayer();
+  }
+
   // 开始播放
   Future<void> _initializePlayer() async {
     if (_instance == null) return;
@@ -1158,8 +1171,14 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
               }
             }),
           );
-        } else if (event.startsWith('Could not open codec')) {
-          SmartDialog.showToast('无法加载解码器, $event，可能会切换至软解');
+        } else if (event.startsWith('Could not open codec') ||
+            event.toLowerCase().contains('mediacodec') ||
+            event.toLowerCase().contains('hwdec')) {
+          PeacePlayerRecovery.showRecoveryBar(
+            rawError: event,
+            onSwitchSoftwareDecode: switchToSoftwareDecodingAndRetry,
+            onRefreshStream: refreshPlayer,
+          );
         } else if (!onlyPlayAudio.value) {
           if (event.startsWith("error running") ||
               event.startsWith("Failed to open .") ||
@@ -1167,10 +1186,11 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
               event.startsWith("Can not open")) {
             return;
           }
-          if (!kDebugMode) {
-            Utils.reportError('$event\n${player.state.playlist}');
-          }
-          // SmartDialog.showToast('视频加载错误, $event');
+          PeacePlayerRecovery.showRecoveryBar(
+            rawError: event,
+            onSwitchSoftwareDecode: switchToSoftwareDecodingAndRetry,
+            onRefreshStream: refreshPlayer,
+          );
         }
       }),
     ];
@@ -1195,6 +1215,12 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
       _updateIOSPip(position);
     } catch (e) {
       if (kDebugMode) debugPrint('seek failed: $e');
+      PeacePlayerRecovery.showRecoveryBar(
+        rawError: e.toString(),
+        isSeek: true,
+        onSwitchSoftwareDecode: switchToSoftwareDecodingAndRetry,
+        onRefreshStream: refreshPlayer,
+      );
     }
   }
 

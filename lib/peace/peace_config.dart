@@ -23,6 +23,9 @@ abstract final class PeaceConfig {
   static const Color brandPink = Color(0xFFFB7299);
   static const Color darkIconSurface = Color(0xFF1C1B1F);
 
+  /// Permanently disables Monet dynamic color while keeping analyzer clean.
+  static bool get allowDynamicColor => false;
+
   /// Calm-down countdown before temporarily disabling Peace Mode.
   static const int unlockCooldownSeconds = 10;
 

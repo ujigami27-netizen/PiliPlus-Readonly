@@ -78,6 +78,7 @@ abstract final class ThemeUtils {
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
+        height: 80,
         backgroundColor: colorScheme.surfaceContainer,
         surfaceTintColor: Colors.transparent,
         indicatorColor: colorScheme.secondaryContainer,
@@ -131,6 +132,7 @@ abstract final class ThemeUtils {
         shape: const RoundedRectangleBorder(
           borderRadius: PeaceTheme.dialogBorderRadius,
         ),
+        actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
         constraints: const BoxConstraints(minWidth: 280, maxWidth: 420),
       ),
       bottomSheetTheme: BottomSheetThemeData(
