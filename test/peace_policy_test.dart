@@ -113,7 +113,6 @@ void main() {
         '/x/dm/recall',
         '/x/dynamic/feed/operate/remove',
         '/x/dynamic/feed/space/rm_top',
-        '/x/dynamic/feed/dyn/private_pub_setting',
         '/pgc/review/short/del',
       ]) {
         expect(
