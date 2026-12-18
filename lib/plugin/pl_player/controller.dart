@@ -979,7 +979,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     hwdec = 'no';
     if (_videoPlayerController case final NativePlayer player) {
       try {
-        await player.setProperty('hwdec', 'no');
+        player.setProperty('hwdec', 'no');
       } catch (_) {}
     }
     SmartDialog.showToast('已切换软解，正在重新加载视频流');
